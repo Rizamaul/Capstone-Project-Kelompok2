@@ -2,15 +2,24 @@
 
 @section('content')
 @php
-    $cvUrl = $pendaftaran->cv_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($pendaftaran->cv_path) : null;
-    $transkripUrl = $pendaftaran->transkrip_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($pendaftaran->transkrip_path) : null;
+    $cvUrl = $pendaftaran->cv_path ? route('dosen.pendaftar.berkas', ['pendaftaran' => $pendaftaran, 'jenis' => 'cv']) : null;
+    $transkripUrl = $pendaftaran->transkrip_path ? route('dosen.pendaftar.berkas', ['pendaftaran' => $pendaftaran, 'jenis' => 'transkrip']) : null;
     $defaultPdfUrl = $cvUrl ?: $transkripUrl;
     $defaultPdfTitle = $cvUrl ? 'Curriculum Vitae (CV) - ' . $pendaftaran->nama : ($transkripUrl ? 'Transkrip Nilai / KSM - ' . $pendaftaran->nama : '');
+    $applicationOpen = $pendaftaran->status === 'menunggu' && ! $pendaftaran->is_published;
+    $documentsVerified = $pendaftaran->status_berkas === 'diverifikasi' || $pendaftaran->berkas_diverifikasi;
+    $hasInterviewErrors = $errors->has('metode_wawancara')
+        || $errors->has('waktu_wawancara')
+        || $errors->has('lokasi_wawancara')
+        || $errors->has('catatan_wawancara');
+    $showInterviewEditor = ! $pendaftaran->jadwal_wawancara || $hasInterviewErrors;
 @endphp
 
 <div class="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" 
      x-data="{ 
          showPdfModal: false,
+         showRejectModal: false,
+         editInterview: @js($showInterviewEditor),
          activePdfTitle: @js($defaultPdfTitle),
          activePdfUrl: @js($defaultPdfUrl),
          openPreview(title, url) {
@@ -31,38 +40,30 @@
                 <p class="text-sm text-gray-500">Evaluasi nilai prasyarat, esai motivasi, dan periksa berkas KSM/transkrip mahasiswa secara langsung.</p>
             </div>
             
-            @if($pendaftaran->status === 'menunggu')
-                <div class="flex items-center gap-3">
-                    <form action="{{ route('dosen.pendaftar.status', $pendaftaran) }}" method="POST" onsubmit="return confirm('Tolak pelamar ini?')">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="status_seleksi" value="ditolak">
-                        <button type="submit" class="px-4 py-2.5 bg-red-50 text-red-600 border border-red-200 rounded-xl text-xs font-semibold hover:bg-red-100 transition-colors cursor-pointer">
-                            ✕ Tolak Pelamar
-                        </button>
-                    </form>
-
-                    <form action="{{ route('dosen.pendaftar.status', $pendaftaran) }}" method="POST" onsubmit="return confirm('Terima pelamar ini sebagai asisten?')">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="status_seleksi" value="disetujui">
-                        <button type="submit" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 transition-colors shadow-sm cursor-pointer">
-                            ✓ Terima Sebagai Asisten
-                        </button>
-                    </form>
-                </div>
-            @else
-                <span class="px-4 py-2 rounded-xl text-xs font-bold {{ $pendaftaran->status === 'disetujui' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">
-                    Status: {{ ucfirst($pendaftaran->status) }}
-                </span>
-            @endif
+            <span class="px-4 py-2 rounded-xl text-xs font-bold {{ $pendaftaran->status === 'disetujui' ? 'bg-emerald-50 text-emerald-700' : ($pendaftaran->status === 'ditolak' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700') }}">
+                Status Pendaftaran: {{ ucfirst($pendaftaran->status) }}
+            </span>
         </div>
     </div>
+
+    @if(session('success'))
+        <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 shadow-xs flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold">✓</span>
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
+    @if($errors->any())
+        <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800" role="alert">
+            @foreach($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
 
     <!-- KONTEN UTAMA (GRID 2 KOLOM) -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        <!-- KOLOM KIRI: PROFIL & DATA AKADEMIK (2 SPAN) -->
+        <!-- KOLOM KIRI: PROFIL, ESAI & PENGATURAN WAWANCARA (2 SPAN) -->
         <div class="lg:col-span-2 space-y-6">
 
             <!-- PROFIL PELAMAR -->
@@ -79,6 +80,15 @@
                         <h3 class="text-lg font-bold text-gray-900">{{ $pendaftaran->nama }}</h3>
                         <p class="text-xs text-gray-500">NIM : <span class="font-mono font-semibold text-gray-800">{{ $pendaftaran->nim }}</span></p>
                         <p class="text-xs text-blue-600 font-medium mt-1">Mata Kuliah Dilamar: {{ $pendaftaran->lowongan?->mata_kuliah ?? 'Lowongan' }} ({{ $pendaftaran->lowongan?->kode ?? '-' }})</p>
+                        @if($pendaftaran->mahasiswa)
+                            <p class="mt-2 text-xs text-gray-600">
+                                Akun pelamar:
+                                <span class="font-semibold">{{ $pendaftaran->mahasiswa->name }}</span>
+                                · <a class="font-semibold text-blue-700 hover:underline" href="mailto:{{ $pendaftaran->mahasiswa->email }}">{{ $pendaftaran->mahasiswa->email }}</a>
+                            </p>
+                        @else
+                            <p class="mt-2 text-xs text-amber-700">Akun pelamar belum terhubung, sehingga email kontak tidak tersedia.</p>
+                        @endif
                     </div>
                 </div>
 
@@ -105,7 +115,7 @@
                 <h2 class="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
                     <span>✍️</span> Esai Motivasi & Portofolio
                 </h2>
-                <div class="bg-gray-50 rounded-xl p-5 border border-gray-200 text-xs text-gray-700 leading-relaxed whitespace-pre-line">
+                <div class="bg-gray-50 rounded-xl p-5 border border-gray-200 text-xs text-gray-700 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">
 {{ $pendaftaran->motivasi }}
                 </div>
 
@@ -119,79 +129,311 @@
                 @endif
             </div>
 
+            <!-- ATUR JADWAL DAN LOKASI WAWANCARA (CALENDAR PICKER) -->
+            <div class="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                    <div>
+                        <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <span>🗓</span> Jadwal dan Hasil Wawancara
+                        </h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Menjadwalkan wawancara tidak otomatis meluluskan atau menggagalkan pelamar.</p>
+                    </div>
+                    @if($pendaftaran->jadwal_wawancara)
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#1E5EFF] font-bold text-xs border border-blue-100">
+                                Terjadwal
+                            </span>
+                            @if($applicationOpen && ! $pendaftaran->hasil_wawancara)
+                                <button type="button" @click="editInterview = !editInterview" class="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                                    Edit data wawancara
+                                </button>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
+                @if($pendaftaran->jadwal_wawancara)
+                    <div class="p-4 bg-blue-50/60 rounded-xl border border-blue-100 text-xs space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-500">Waktu Wawancara:</span>
+                            <span class="font-bold text-gray-900">{{ $pendaftaran->jadwal_wawancara }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-500">Metode:</span>
+                            <span class="font-bold text-gray-900">{{ $pendaftaran->metode_wawancara === 'online' ? 'Daring' : ($pendaftaran->metode_wawancara === 'langsung' ? 'Tatap muka' : 'Belum dicatat') }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-500">Lokasi / Ruang:</span>
+                            <span class="font-bold text-gray-900">{{ $pendaftaran->lokasi_wawancara }}</span>
+                        </div>
+                        @if($pendaftaran->catatan_wawancara)
+                            <div class="pt-2 border-t border-blue-100">
+                                <span class="text-gray-500 block mb-0.5">Catatan Tambahan:</span>
+                                <span class="text-gray-800">{{ $pendaftaran->catatan_wawancara }}</span>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                @if($applicationOpen && ! $pendaftaran->hasil_wawancara && $documentsVerified)
+                    <div x-show="editInterview" x-cloak>
+                    <form action="{{ route('dosen.pendaftar.wawancara', $pendaftaran) }}" method="POST" class="space-y-4 pt-1">
+                        @csrf
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="metode_wawancara" class="mb-1 block text-xs font-bold text-gray-700">Metode Wawancara</label>
+                                <select id="metode_wawancara" name="metode_wawancara" required class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs">
+                                    <option value="">Pilih metode</option>
+                                    <option value="langsung" @selected(old('metode_wawancara', $pendaftaran->metode_wawancara) === 'langsung')>Tatap muka</option>
+                                    <option value="online" @selected(old('metode_wawancara', $pendaftaran->metode_wawancara) === 'online')>Daring</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="waktu_wawancara" class="mb-1 block text-xs font-bold text-gray-700">Tanggal dan waktu (DD/MM/YYYY HH:MM)</label>
+                                <input id="waktu_wawancara" type="text" data-datepicker="datetime" name="waktu_wawancara" placeholder="DD/MM/YYYY HH:MM" value="{{ old('waktu_wawancara', $pendaftaran->waktu_wawancara?->format('Y-m-d\\TH:i')) }}" required class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="lokasi_wawancara" class="mb-1 block text-xs font-bold text-gray-700">Ruang wawancara atau tautan pertemuan</label>
+                            <input id="lokasi_wawancara" type="text" name="lokasi_wawancara" value="{{ old('lokasi_wawancara', $pendaftaran->lokasi_wawancara) }}" required maxlength="500" placeholder="Ruang dosen / https://..." class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-xs">
+                        </div>
+                        <div>
+                            <label for="catatan_wawancara" class="mb-1 block text-xs font-bold text-gray-700">Instruksi terperinci untuk pelamar</label>
+                            <textarea id="catatan_wawancara" name="catatan_wawancara" rows="3" required minlength="20" maxlength="2000" placeholder="Jelaskan persiapan, dokumen/peralatan yang dibawa, dan petunjuk bergabung atau menuju lokasi." class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-xs">{{ old('catatan_wawancara', $pendaftaran->catatan_wawancara) }}</textarea>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="rounded-xl bg-[#1E5EFF] px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Simpan Jadwal</button>
+                        </div>
+                    </form>
+                    </div>
+                @elseif(! $documentsVerified && $applicationOpen)
+                    <p class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Jadwal wawancara dapat dibuat setelah berkas diverifikasi.</p>
+                @endif
+
+                @if($pendaftaran->hasil_wawancara)
+                    <div class="rounded-xl {{ $pendaftaran->hasil_wawancara === 'lulus' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800' }} p-4 text-xs">
+                        <p class="font-bold">Hasil wawancara: {{ $pendaftaran->hasil_wawancara === 'lulus' ? 'Lulus' : 'Tidak lulus' }}</p>
+                        @if($pendaftaran->catatan_hasil_wawancara)
+                            <p class="mt-1 whitespace-pre-line">{{ $pendaftaran->catatan_hasil_wawancara }}</p>
+                        @endif
+                    </div>
+                    @if($applicationOpen && $pendaftaran->hasil_wawancara === 'lulus')
+                    <div class="space-y-3 border-t border-gray-100 pt-4">
+                        <p class="text-xs font-bold text-gray-800">Keputusan akhir</p>
+                        <form action="{{ route('dosen.pendaftar.keputusan-akhir', $pendaftaran) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="status_seleksi" value="disetujui">
+                            <button type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">Terima pelamar</button>
+                        </form>
+                        <form action="{{ route('dosen.pendaftar.keputusan-akhir', $pendaftaran) }}" method="POST" class="space-y-2">
+                            @csrf
+                            <input type="hidden" name="status_seleksi" value="ditolak">
+                            <label for="catatan_dosen" class="block text-xs font-semibold text-gray-700">Alasan keputusan akhir tidak menerima</label>
+                            <textarea id="catatan_dosen" name="catatan_dosen" rows="2" required minlength="10" maxlength="2000" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-xs"></textarea>
+                            <button type="submit" class="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100">Tolak pada keputusan akhir</button>
+                        </form>
+                    </div>
+                    @endif
+                @elseif($applicationOpen && $pendaftaran->jadwal_wawancara)
+                    <div class="space-y-3 border-t border-gray-100 pt-4">
+                        <p class="text-xs font-bold text-gray-800">Hasil wawancara</p>
+                        <form action="{{ route('dosen.pendaftar.hasil-wawancara', $pendaftaran) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="hasil_wawancara" value="lulus">
+                            <button type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">Wawancara berhasil</button>
+                        </form>
+                        <form action="{{ route('dosen.pendaftar.hasil-wawancara', $pendaftaran) }}" method="POST" class="space-y-2">
+                            @csrf
+                            <input type="hidden" name="hasil_wawancara" value="gagal">
+                            <label for="catatan_hasil_wawancara" class="block text-xs font-semibold text-gray-700">Alasan wawancara tidak berhasil</label>
+                            <textarea id="catatan_hasil_wawancara" name="catatan_hasil_wawancara" rows="2" required minlength="10" maxlength="2000" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-xs"></textarea>
+                            <button type="submit" class="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100">Wawancara tidak berhasil</button>
+                        </form>
+                    </div>
+                @endif
+
+                @if(! $applicationOpen)
+                    <p class="rounded-xl bg-gray-50 p-3 text-xs text-gray-600">Pendaftaran telah ditutup; tahap ini tidak dapat diubah.</p>
+                @endif
+            </div>
+
         </div>
 
-        <!-- KOLOM KANAN: DOKUMEN & PREVIEW BERKAS PDF -->
+        <!-- KOLOM KANAN: DOKUMEN PERSYARATAN & 2 TOMBOL VERIFIKASI MANUAL -->
         <div class="space-y-6">
             <div class="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-sm space-y-4">
-                <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                    <span>📄</span> Dokumen Persyaratan & KSM
-                </h2>
-                <p class="text-xs text-gray-500">Periksa lembar CV, KSM, dan transkrip nilai langsung dari peramban.</p>
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                    <div>
+                        <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <span>📄</span> Dokumen Persyaratan & KSM
+                        </h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Tinjau berkas lalu verifikasi kelengkapannya secara manual.</p>
+                    </div>
+                    @if($pendaftaran->status_berkas === 'ditolak')
+                        <span class="rounded-full bg-red-50 px-3 py-1 text-[11px] font-bold text-red-700">Pendaftaran ditolak</span>
+                    @endif
+                </div>
 
-                @if($cvUrl)
-                    <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 text-xs min-w-0">
-                            <span class="text-xl shrink-0">📑</span>
-                            <div class="truncate">
-                                <p class="font-bold text-gray-800 truncate">Curriculum Vitae (CV)</p>
-                                <p class="text-[10px] text-gray-400">Berkas PDF</p>
+                <!-- Status Verifikasi Berkas Saat Ini -->
+                <div class="p-3.5 rounded-xl border {{ $pendaftaran->status_berkas === 'diverifikasi' ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' : ($pendaftaran->status_berkas === 'ditolak' ? 'bg-red-50/70 border-red-200 text-red-800' : 'bg-amber-50/70 border-amber-200 text-amber-800') }}">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold flex items-center gap-1.5">
+                            @if($pendaftaran->status_berkas === 'diverifikasi')
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Status: Berkas Diverifikasi
+                            @elseif($pendaftaran->status_berkas === 'ditolak')
+                                <span class="w-2 h-2 rounded-full bg-red-500"></span> Status: Berkas Ditolak
+                            @else
+                                <span class="w-2 h-2 rounded-full bg-amber-500"></span> Status: Belum Diverifikasi
+                            @endif
+                        </span>
+                        @if($pendaftaran->waktu_verifikasi_berkas)
+                            <span class="text-[10px] text-gray-500">{{ $pendaftaran->waktu_verifikasi_berkas->translatedFormat('d M, H:i') }}</span>
+                        @endif
+                    </div>
+                    @if($pendaftaran->status_berkas === 'ditolak' && $pendaftaran->catatan_berkas)
+                        <div class="mt-2 pt-2 border-t border-red-200/60 text-xs text-red-700 leading-relaxed break-words [overflow-wrap:anywhere] whitespace-pre-line">
+                            <span class="font-bold">Alasan Penolakan:</span> {{ $pendaftaran->catatan_berkas }}
+                        </div>
+                    @endif
+                </div>
+
+                <!-- 2 TOMBOL MANUAL VERIFIKASI (CEKLIST ✓ DAN SILANG ✕) -->
+                @if($applicationOpen && ! $documentsVerified)
+                <div>
+                    <p class="text-xs font-bold text-gray-700 mb-2">Tindakan Verifikasi Berkas:</p>
+                    <div class="flex items-center gap-3">
+                        <!-- Tombol Ceklist (✓) -->
+                        <form action="{{ route('dosen.pendaftar.verifikasi-berkas', $pendaftaran) }}" method="POST" class="flex-1">
+                            @csrf
+                            <input type="hidden" name="status" value="diverifikasi">
+                            <button type="submit" 
+                                    class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                                    title="Setujui dan verifikasi berkas">
+                                <span class="text-sm font-extrabold">✓</span>
+                                <span>Verifikasi Berkas</span>
+                            </button>
+                        </form>
+
+                        <!-- Tombol Silang (✕) -> Membuka Modal Alasan -->
+                        <div class="flex-1">
+                            <button type="button" 
+                                    @click="showRejectModal = true"
+                                    class="w-full py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    title="Tolak berkas dengan alasan">
+                                <span class="text-sm font-extrabold">✕</span>
+                                <span>Tolak Berkas</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                @elseif($pendaftaran->status_berkas === 'ditolak')
+                    <p class="rounded-xl bg-red-50 p-3 text-xs text-red-800">Penolakan berkas telah menolak seluruh pendaftaran.</p>
+                @endif
+
+                <!-- DAFTAR DOKUMEN BERKAS -->
+                <div class="space-y-3 pt-2">
+                    @if($cvUrl)
+                        <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-xs min-w-0">
+                                <span class="text-xl shrink-0">📑</span>
+                                <div class="truncate">
+                                    <p class="font-bold text-gray-800 truncate">Curriculum Vitae (CV)</p>
+                                    <p class="text-[10px] text-gray-400">Berkas PDF</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" 
+                                        @click="openPreview('Curriculum Vitae (CV) - {{ $pendaftaran->nama }}', '{{ $cvUrl }}')" 
+                                        class="px-3 py-1.5 bg-[#1E5EFF] text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer shadow-xs">
+                                    Pratinjau
+                                </button>
+                                <a href="{{ $cvUrl }}?download=1" target="_blank" class="p-1.5 text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50" title="Unduh Berkas">
+                                    ⬇
+                                </a>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" @click="openPreview('Curriculum Vitae (CV) - {{ $pendaftaran->nama }}', '{{ $cvUrl }}')" class="px-2.5 py-1.5 bg-[#1E5EFF] text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer">
-                                Pratinjau
-                            </button>
-                            <a href="{{ $cvUrl }}" target="_blank" download class="p-1.5 text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50" title="Unduh Berkas">
-                                ⬇
-                            </a>
-                        </div>
-                    </div>
-                @endif
+                    @endif
 
-                @if($transkripUrl)
-                    <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 text-xs min-w-0">
-                            <span class="text-xl shrink-0">📑</span>
-                            <div class="truncate">
-                                <p class="font-bold text-gray-800 truncate">Transkrip Nilai / KSM</p>
-                                <p class="text-[10px] text-gray-400">Berkas PDF</p>
+                    @if($transkripUrl)
+                        <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-xs min-w-0">
+                                <span class="text-xl shrink-0">📑</span>
+                                <div class="truncate">
+                                    <p class="font-bold text-gray-800 truncate">Transkrip Nilai / KSM</p>
+                                    <p class="text-[10px] text-gray-400">Berkas PDF</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" 
+                                        @click="openPreview('Transkrip Nilai / KSM - {{ $pendaftaran->nama }}', '{{ $transkripUrl }}')" 
+                                        class="px-3 py-1.5 bg-[#1E5EFF] text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer shadow-xs">
+                                    Pratinjau
+                                </button>
+                                <a href="{{ $transkripUrl }}?download=1" target="_blank" class="p-1.5 text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50" title="Unduh Berkas">
+                                    ⬇
+                                </a>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" @click="openPreview('Transkrip Nilai / KSM - {{ $pendaftaran->nama }}', '{{ $transkripUrl }}')" class="px-2.5 py-1.5 bg-[#1E5EFF] text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer">
-                                Pratinjau
-                            </button>
-                            <a href="{{ $transkripUrl }}" target="_blank" download class="p-1.5 text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50" title="Unduh Berkas">
-                                ⬇
-                            </a>
-                        </div>
-                    </div>
-                @endif
+                    @endif
 
-                @if(! $cvUrl && ! $transkripUrl)
-                    <div class="p-4 bg-gray-50 rounded-xl border border-gray-200 text-center text-xs text-gray-500">
-                        Tidak ada berkas PDF yang terlampir.
-                    </div>
-                @else
-                    <!-- Inline Preview Box -->
-                    <div class="border border-gray-200 rounded-xl overflow-hidden bg-gray-50 flex flex-col mt-4">
-                        <div class="px-3 py-2 bg-gray-100 border-b border-gray-200 flex items-center justify-between text-xs font-semibold text-gray-700">
-                            <span>Pratinjau Berkas Aktif</span>
-                            <button type="button" @click="openPreview(activePdfTitle, activePdfUrl)" class="text-[#1E5EFF] hover:underline flex items-center gap-1 text-[11px] font-bold cursor-pointer">
-                                Perbesar Modal ↗
-                            </button>
+                    @if(! $cvUrl && ! $transkripUrl)
+                        <div class="p-4 bg-gray-50 rounded-xl border border-gray-200 text-center text-xs text-gray-500">
+                            Tidak ada berkas PDF yang terlampir.
                         </div>
-                        <div class="h-64 w-full bg-slate-100 relative">
-                            <template x-if="activePdfUrl">
-                                <iframe :src="activePdfUrl" class="w-full h-full border-0"></iframe>
-                            </template>
-                        </div>
-                    </div>
-                @endif
+                    @endif
+                </div>
+
             </div>
         </div>
 
+    </div>
+
+    <!-- MODAL POPUP ALASAN PENOLAKAN BERKAS (KETIKA MENEKAN X) -->
+    <div x-show="showRejectModal" 
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" 
+         x-cloak>
+        <div @click.away="showRejectModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-gray-100 space-y-5">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-sm">✕</span>
+                    <div>
+                        <h3 class="font-extrabold text-gray-900 text-sm">Alasan Penolakan Berkas</h3>
+                        <p class="text-[11px] text-gray-500">Tuliskan keterangan mengapa berkas pelamar belum memenuhi syarat</p>
+                    </div>
+                </div>
+                <button type="button" @click="showRejectModal = false" class="text-gray-400 hover:text-gray-600 text-lg cursor-pointer">✕</button>
+            </div>
+
+            <form action="{{ route('dosen.pendaftar.verifikasi-berkas', $pendaftaran) }}" method="POST" class="space-y-4">
+                @csrf
+                <input type="hidden" name="status" value="ditolak">
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">Alasan / Catatan Kekurangan Berkas</label>
+                    <textarea name="alasan" 
+                              rows="4" 
+                              required 
+                              placeholder="Contoh: Dokumen transkrip nilai belum memuat semester terakhir, atau format CV tidak terbaca jelas..."
+                              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500 leading-relaxed"></textarea>
+                    <p class="text-[10px] text-gray-400 mt-1">Alasan ini akan langsung ditampilkan kepada mahasiswa pada portal mereka.</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" @click="showRejectModal = false" class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer">
+                        Kirim Alasan & Tolak Berkas
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- MODAL POPUP PREVIEW PDF DOKUMEN / KSM -->
@@ -226,10 +468,12 @@
 
             <!-- Modal Footer -->
             <div class="px-6 py-3 border-t border-gray-100 flex items-center justify-between bg-gray-50">
-                <span class="text-xs text-gray-500 hidden sm:inline">Periksa kesesuaian berkas dengan kriteria penerimaan</span>
+                <span class="text-xs text-gray-500 hidden sm:inline">
+                    Periksa kesesuaian berkas dengan kriteria penerimaan
+                </span>
                 <div class="flex items-center gap-2 ml-auto">
                     <button type="button" @click="showPdfModal = false" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl text-xs font-semibold hover:bg-gray-50 transition-colors cursor-pointer">Tutup</button>
-                    <a :href="activePdfUrl" target="_blank" download class="px-4 py-2 bg-[#1E5EFF] text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition-colors flex items-center gap-1.5 shadow-sm">
+                    <a :href="activePdfUrl ? activePdfUrl + '?download=1' : '#'" target="_blank" class="px-4 py-2 bg-[#1E5EFF] text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition-colors flex items-center gap-1.5 shadow-sm">
                         <span>⬇</span> Unduh PDF
                     </a>
                 </div>
