@@ -1,7 +1,7 @@
 @extends('layouts.dosen')
 
 @section('content')
-<div class="mx-auto max-w-7xl space-y-8 pb-16">
+<div class="space-y-8">
     <header class="flex flex-col justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
         <div>
             <h1 class="text-2xl font-bold text-[#2058B2]">Dashboard Rekrutmen Asisten</h1>

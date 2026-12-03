@@ -1,7 +1,7 @@
 @extends('layouts.dosen')
 
 @section('content')
-<div class="max-w-7xl mx-auto py-8">
+<div>
     <div class="flex items-center justify-between mb-6">
         <div>
             <h1 class="text-2xl font-bold text-[#2058B2]">Daftar Lowongan Asisten</h1>

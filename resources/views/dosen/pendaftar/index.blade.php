@@ -1,7 +1,7 @@
 @extends('layouts.dosen')
 
 @section('content')
-<div class="mx-auto max-w-7xl pb-16">
+<div>
     <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold text-[#2058B2]">Pendaftar Asisten Praktikum</h1>

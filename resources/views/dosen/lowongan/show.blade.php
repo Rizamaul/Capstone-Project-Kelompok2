@@ -2,7 +2,7 @@
 @section('title', 'Detail Lowongan')
 
 @section('content')
-<div class="mx-auto max-w-7xl pb-12">
+<div>
 
     {{-- Tombol kembali --}}
     <a href="{{ route('dosen.lowongan.index') }}"

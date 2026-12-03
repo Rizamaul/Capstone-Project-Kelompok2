@@ -213,7 +213,7 @@
             </header>
 
             <!-- Main Content Area -->
-            <main class="flex-1 w-full p-6 lg:p-8">
+            <main class="flex-1 w-full p-8">
                 @yield('content')
             </main>
         </div>
