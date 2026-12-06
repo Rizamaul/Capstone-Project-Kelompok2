@@ -38,11 +38,26 @@ class PendaftaranController extends Controller
         return response()->json($pendaftarans);
     }
 
-    public function create(int $id): View
+    public function create(int $id): View|RedirectResponse
     {
         $lowongan = Pengumuman::findOrFail($id);
 
         abort_unless($this->isOpen($lowongan), 404, 'Pendaftaran lowongan ini sudah ditutup.');
+
+        $alreadyRegistered = auth()->check()
+            ? Pendaftaran::query()
+                ->where('user_id', auth()->id())
+                ->where('lowongan_id', $lowongan->id)
+                ->exists()
+            : Pendaftaran::query()
+                ->whereKey(session('mahasiswa.pendaftaran_id', 0))
+                ->where('lowongan_id', $lowongan->id)
+                ->exists();
+
+        if ($alreadyRegistered) {
+            return redirect()->route('mahasiswa.status')
+                ->with('error', 'Anda sudah pernah mendaftar pada lowongan ini.');
+        }
 
         return view('mahasiswa.pendaftaran', [
             'lowongan' => [
@@ -88,13 +103,13 @@ class PendaftaranController extends Controller
                 in_array('CV', $requiredDocuments, true) ? 'required' : 'nullable',
                 'file',
                 'mimes:pdf',
-                'max:2048',
+                'max:10240',
             ],
             'transkrip' => [
                 in_array('Transkrip nilai', $requiredDocuments, true) ? 'required' : 'nullable',
                 'file',
                 'mimes:pdf',
-                'max:2048',
+                'max:10240',
             ],
             'persetujuan' => ['required', 'accepted'],
         ]));
@@ -110,6 +125,15 @@ class PendaftaranController extends Controller
                 if (! $this->isOpen($lockedLowongan)) {
                     throw ValidationException::withMessages([
                         'lowongan_id' => 'Pendaftaran lowongan ini sudah ditutup.',
+                    ]);
+                }
+
+                if (auth()->check() && Pendaftaran::query()
+                    ->where('lowongan_id', $lockedLowongan->id)
+                    ->where('user_id', auth()->id())
+                    ->exists()) {
+                    throw ValidationException::withMessages([
+                        'lowongan_id' => 'Akun Anda sudah terdaftar pada lowongan tersebut.',
                     ]);
                 }
 
@@ -224,8 +248,8 @@ class PendaftaranController extends Controller
             'ipk' => $ipkRules,
             'motivasi' => ['required', 'string', 'min:50', 'max:1500'],
             'portfolio' => ['nullable', 'url', 'max:255'],
-            'cv' => ['nullable', 'file', 'mimes:pdf', 'max:2048'],
-            'transkrip' => ['nullable', 'file', 'mimes:pdf', 'max:2048'],
+            'cv' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'transkrip' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ]);
 
         $updateData = [

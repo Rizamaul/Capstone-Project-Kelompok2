@@ -139,7 +139,7 @@
         {{-- ===== Bagian 3: Dokumen ===== --}}
         <div class="border-t border-slate-100 pt-6">
             <h2 class="font-extrabold">Unggah Dokumen PDF</h2>
-            <p class="mt-1 text-sm text-slate-500">Format PDF, maksimal 2 MB per berkas. Dokumen yang diminta: {{ implode(', ', $lowongan['berkas_diminta']) ?: 'tidak ada' }}.</p>
+            <p class="mt-1 text-sm text-slate-500">Format PDF, maksimal 10 MB per berkas. Dokumen yang diminta: {{ implode(', ', $lowongan['berkas_diminta']) ?: 'tidak ada' }}.</p>
 
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
 
@@ -155,7 +155,7 @@
                                   file:mr-3 file:rounded-lg file:border-0
                                   file:bg-blue-50 file:px-3 file:py-2
                                   file:text-xs file:font-bold file:text-[#2058B2]">
-                    <span class="mt-2 block text-xs text-slate-400">PDF · Maks. 2 MB</span>
+                    <span class="mt-2 block text-xs text-slate-400">PDF · Maks. 10 MB</span>
                     @error('cv') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
                 @endif
@@ -172,7 +172,7 @@
                                   file:mr-3 file:rounded-lg file:border-0
                                   file:bg-blue-50 file:px-3 file:py-2
                                   file:text-xs file:font-bold file:text-[#2058B2]">
-                    <span class="mt-2 block text-xs text-slate-400">PDF · Maks. 2 MB</span>
+                    <span class="mt-2 block text-xs text-slate-400">PDF · Maks. 10 MB</span>
                     @error('transkrip') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
                 @endif
