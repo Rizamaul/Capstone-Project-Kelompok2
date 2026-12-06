@@ -38,11 +38,18 @@ class PendaftaranController extends Controller
         return response()->json($pendaftarans);
     }
 
-    public function create(int $id): View
+    public function create(int $id): View|RedirectResponse
     {
         $lowongan = Pengumuman::findOrFail($id);
 
         abort_unless($this->isOpen($lowongan), 404, 'Pendaftaran lowongan ini sudah ditutup.');
+
+        $alreadyRegistered = $this->hasExistingRegistration($lowongan->id);
+
+        if ($alreadyRegistered) {
+            return redirect()->route('mahasiswa.status')
+                ->with('error', 'Anda sudah pernah mendaftar pada lowongan ini.');
+        }
 
         return view('mahasiswa.pendaftaran', [
             'lowongan' => [
@@ -88,13 +95,13 @@ class PendaftaranController extends Controller
                 in_array('CV', $requiredDocuments, true) ? 'required' : 'nullable',
                 'file',
                 'mimes:pdf',
-                'max:2048',
+                'max:10240',
             ],
             'transkrip' => [
                 in_array('Transkrip nilai', $requiredDocuments, true) ? 'required' : 'nullable',
                 'file',
                 'mimes:pdf',
-                'max:2048',
+                'max:10240',
             ],
             'persetujuan' => ['required', 'accepted'],
         ]));
@@ -110,6 +117,12 @@ class PendaftaranController extends Controller
                 if (! $this->isOpen($lockedLowongan)) {
                     throw ValidationException::withMessages([
                         'lowongan_id' => 'Pendaftaran lowongan ini sudah ditutup.',
+                    ]);
+                }
+
+                if ($this->hasExistingRegistration($lockedLowongan->id)) {
+                    throw ValidationException::withMessages([
+                        'lowongan_id' => 'Anda sudah terdaftar pada lowongan tersebut.',
                     ]);
                 }
 
@@ -167,10 +180,42 @@ class PendaftaranController extends Controller
             throw $exception;
         }
 
-        session(['mahasiswa.pendaftaran_id' => $pendaftaran->id]);
+        $registeredIds = array_values(array_unique(array_filter([
+            ...((array) session('mahasiswa.pendaftaran_ids', [])),
+            $pendaftaran->id,
+        ])));
+
+        session([
+            'mahasiswa.pendaftaran_id' => $pendaftaran->id,
+            'mahasiswa.pendaftaran_ids' => $registeredIds,
+        ]);
 
         return redirect()->route('mahasiswa.status')
             ->with('success', 'Pendaftaran berhasil dikirim. Pantau statusnya di halaman ini.');
+    }
+
+    private function hasExistingRegistration(int $lowonganId): bool
+    {
+        if (auth()->check()) {
+            return Pendaftaran::query()
+                ->where('user_id', auth()->id())
+                ->where('lowongan_id', $lowonganId)
+                ->exists();
+        }
+
+        $sessionIds = array_values(array_unique(array_filter([
+            ...((array) session('mahasiswa.pendaftaran_ids', [])),
+            session('mahasiswa.pendaftaran_id'),
+        ])));
+
+        if ($sessionIds === []) {
+            return false;
+        }
+
+        return Pendaftaran::query()
+            ->whereIn('id', $sessionIds)
+            ->where('lowongan_id', $lowonganId)
+            ->exists();
     }
 
     public function edit(int $id): View
@@ -224,8 +269,8 @@ class PendaftaranController extends Controller
             'ipk' => $ipkRules,
             'motivasi' => ['required', 'string', 'min:50', 'max:1500'],
             'portfolio' => ['nullable', 'url', 'max:255'],
-            'cv' => ['nullable', 'file', 'mimes:pdf', 'max:2048'],
-            'transkrip' => ['nullable', 'file', 'mimes:pdf', 'max:2048'],
+            'cv' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'transkrip' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ]);
 
         $updateData = [

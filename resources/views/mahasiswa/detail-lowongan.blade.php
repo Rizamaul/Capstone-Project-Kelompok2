@@ -126,7 +126,19 @@
         </dl>
 
         {{-- Tombol aksi --}}
-        @if($lowongan['status'] === 'Dibuka')
+        @if(!empty($pendaftaranSaya))
+
+            <button disabled
+                    class="mt-6 w-full rounded-xl bg-slate-200 px-4 py-3 text-sm font-bold text-slate-600 cursor-not-allowed">
+                {{ $pendaftaranSaya->status === 'disetujui' ? 'Sudah Diterima sebagai Asisten' : 'Sudah Terdaftar' }}
+            </button>
+
+            <a href="{{ route('mahasiswa.status.show', $pendaftaranSaya->id) }}"
+               class="mt-3 block rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-center text-xs font-bold text-[#2058B2] hover:bg-blue-100">
+                Lihat Status Pendaftaran →
+            </a>
+
+        @elseif($lowongan['status'] === 'Dibuka')
 
             <a href="{{ route('mahasiswa.pendaftaran.create', $lowongan['id']) }}"
                class="mt-6 block rounded-xl bg-[#2058B2] px-4 py-3 text-center text-sm font-bold text-white hover:bg-blue-800">

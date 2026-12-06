@@ -537,6 +537,57 @@ class PendaftaranStorageAndListTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
+    public function test_mahasiswa_can_upload_pdf_up_to_10mb_and_rejects_above_10mb(): void
+    {
+        Storage::fake('public');
+        $lowongan = $this->createLowongan();
+
+        $this->post('/mahasiswa/pendaftaran', $this->validApplicationData($lowongan, [
+            'nim' => '202399001',
+            'cv' => UploadedFile::fake()->create('cv-besar.pdf', 3072, 'application/pdf'),
+            'transkrip' => UploadedFile::fake()->create('transkrip-besar.pdf', 3072, 'application/pdf'),
+        ]))->assertRedirect('/mahasiswa/status');
+
+        $this->post('/mahasiswa/pendaftaran', $this->validApplicationData($lowongan, [
+            'nim' => '202399002',
+            'cv' => UploadedFile::fake()->create('cv-terlalu-besar.pdf', 10752, 'application/pdf'),
+        ]))->assertSessionHasErrors('cv');
+    }
+
+    public function test_mahasiswa_who_already_registered_or_accepted_cannot_register_again_on_same_lowongan(): void
+    {
+        Storage::fake('public');
+        $lowongan = $this->createLowongan();
+        $user = User::factory()->create();
+
+        $pendaftaran = Pendaftaran::query()->create([
+            'user_id' => $user->id,
+            'lowongan_id' => $lowongan->id,
+            'nama' => $user->name,
+            'nim' => '202388001',
+            'status' => 'disetujui',
+            'status_seleksi' => 'disetujui',
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get('/mahasiswa/lowongan/'.$lowongan->id)
+            ->assertOk()
+            ->assertSee('Sudah Diterima sebagai Asisten')
+            ->assertDontSee('Daftar Sekarang')
+            ->assertSee(route('mahasiswa.status.show', $pendaftaran->id));
+
+        $this->actingAs($user)
+            ->get('/mahasiswa/pendaftaran/'.$lowongan->id)
+            ->assertRedirect('/mahasiswa/status');
+
+        $this->actingAs($user)
+            ->post('/mahasiswa/pendaftaran', $this->validApplicationData($lowongan, [
+                'nim' => '202388999',
+            ]))
+            ->assertSessionHasErrors('lowongan_id');
+    }
+
     private function validApplicationData(Pengumuman $lowongan, array $overrides = []): array
     {
         return array_merge([

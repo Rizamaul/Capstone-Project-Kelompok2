@@ -26,7 +26,7 @@
     <div class="space-y-4">
         @foreach($lowongans as $lowongan)
             <article onclick="window.location.href='{{ route('dosen.lowongan.show', $lowongan['id']) }}'"
-                     class="bg-white border border-gray-200 rounded-2xl p-5 shadow-xs hover:border-[#1E5EFF] hover:shadow-md cursor-pointer transition-all group">
+                     class="min-w-0 overflow-hidden bg-white border border-gray-200 rounded-2xl p-5 shadow-xs hover:border-[#1E5EFF] hover:shadow-md cursor-pointer transition-all group">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 mb-2">
                         <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ ($lowongan['status'] ?? 'aktif') === 'aktif' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700' }}">
@@ -34,8 +34,8 @@
                         </span>
                         <span class="text-xs font-medium text-gray-500">{{ $lowongan['kode'] ?? 'MK' }}</span>
                     </div>
-                    <h2 class="text-xl font-bold text-gray-900 group-hover:text-[#1E5EFF] transition-colors">{{ $lowongan['nama'] ?? 'Lowongan' }}</h2>
-                    <p class="text-sm text-gray-500 mt-1 break-words">{{ $lowongan['deskripsi'] ?? 'Deskripsi belum tersedia.' }}</p>
+                    <h2 class="text-xl font-bold text-gray-900 group-hover:text-[#1E5EFF] transition-colors break-words [overflow-wrap:anywhere]">{{ $lowongan['nama'] ?? 'Lowongan' }}</h2>
+                    <p class="text-sm text-gray-500 mt-1 break-words [overflow-wrap:anywhere] line-clamp-3">{{ $lowongan['deskripsi'] ?? 'Deskripsi belum tersedia.' }}</p>
                     <p class="mt-2 text-sm text-gray-500">{{ $lowongan['total_pendaftar'] }} pendaftar · {{ $lowongan['terisi'] }}/{{ $lowongan['kuota'] }} kuota terisi</p>
                 </div>
             </article>
