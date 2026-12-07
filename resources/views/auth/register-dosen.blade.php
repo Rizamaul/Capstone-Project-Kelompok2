@@ -156,7 +156,7 @@
       <div class="field">
         <label for="full-name">Nama Lengkap</label>
         <input id="full-name" autocomplete="name"
-               placeholder="Masukkan nama lengkap Anda" required>
+              placeholder="Masukkan nama lengkap Anda" required>
       </div>
 
       <div class="field">
@@ -165,21 +165,16 @@
                title="Masukkan angka saja" placeholder="Masukkan NIP aktif Anda" required>
       </div>
 
-      <div class="field">
-        <label for="program">Program Studi / Jurusan</label>
-        <input id="program" placeholder="Masukkan program studi atau jurusan Anda" required>
-      </div>
-
       <div class="contact">
         <div class="field">
-          <label for="email">Email</label>
+          <label for="email">Email (Wajib)</label>          
           <input id="email" type="email" autocomplete="email"
-                 placeholder="contoh@gmail.com" required>
+                placeholder="contoh@gmail.com" required>
         </div>
         <div class="field">
-          <label for="phone">Nomor WhatsApp</label>
+          <label for="phone">Nomor Telepon (Wajib)</label>
           <input id="phone" type="tel" autocomplete="tel"
-                 placeholder="081234567890" required>
+                placeholder="081234567890" required>
         </div>
       </div>
 
