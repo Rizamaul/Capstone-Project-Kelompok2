@@ -51,3 +51,14 @@ Route::get('/dosen/notifikasi', function () {
 Route::get('/dosen/pendaftaran/{id}', function ($id) {
     return view('dosen.pendaftaran.show');
 })->name('dosen.pendaftaran.show');
+
+// Routes Dosen Sprint 3//
+
+Route::get('/login-dosen', function () {
+    return view('auth.login-dosen');
+});
+
+Route::get('/register-dosen', function () {
+    return view('auth.register-dosen');
+});
+
