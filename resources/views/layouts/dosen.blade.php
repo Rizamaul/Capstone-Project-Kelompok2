@@ -30,10 +30,9 @@
                 <nav class="space-y-1.5">
                     @php
                         $isDashboard = request()->is('dosen/dashboard');
-                        $isCreateLowongan = request()->is('dosen/lowongan/create');
-                        $isKelolaLowongan = request()->is('dosen/lowongan') || (request()->is('dosen/lowongan/*') && !request()->is('dosen/lowongan/create'));
+                        $isKelolaLowongan = request()->is('dosen/lowongan*');
                         $isPendaftar = request()->is('dosen/pendaftar*');
-                        $isTimesheet = request()->is('dosen/timesheet*');
+                        $isKelolaKerja = request()->is('dosen/kelola-kerja*') || request()->is('dosen/timesheet*');
                     @endphp
 
                     <!-- Dashboard -->
@@ -43,15 +42,6 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
                         </svg>
                         <span>Dashboard</span>
-                    </a>
-
-                    <!-- Buat Lowongan baru -->
-                    <a href="{{ route('dosen.lowongan.create') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isCreateLowongan ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
-                        <svg class="w-5 h-5 {{ $isCreateLowongan ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>Buat Lowongan baru</span>
                     </a>
 
                     <!-- Kelola Lowongan -->
@@ -72,13 +62,13 @@
                         <span>Pendaftar</span>
                     </a>
 
-                    <!-- Timesheet -->
-                    <a href="{{ route('dosen.timesheet') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isTimesheet ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
-                        <svg class="w-5 h-5 {{ $isTimesheet ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <!-- Kelola Kerja -->
+                    <a href="{{ route('dosen.kelola-kerja.index') }}" 
+                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isKelolaKerja ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                        <svg class="w-5 h-5 {{ $isKelolaKerja ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        <span>Timesheet</span>
+                        <span>Kelola Kerja</span>
                     </a>
                 </nav>
             </div>

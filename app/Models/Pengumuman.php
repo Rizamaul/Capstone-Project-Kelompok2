@@ -47,4 +47,14 @@ class Pengumuman extends Model
     {
         return $this->belongsTo(User::class, 'dosen_id');
     }
+
+    public function timesheets(): HasMany
+    {
+        return $this->hasMany(Timesheet::class, 'lowongan_id');
+    }
+
+    public function pembayaranHonors(): HasMany
+    {
+        return $this->hasMany(PembayaranHonor::class, 'lowongan_id');
+    }
 }

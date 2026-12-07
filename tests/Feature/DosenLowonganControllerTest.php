@@ -97,6 +97,16 @@ class DosenLowonganControllerTest extends TestCase
         $this->assertModelExists($lowongan);
     }
 
+    public function test_kelola_lowongan_page_renders_create_modal_and_removes_sidebar_create_link(): void
+    {
+        $response = $this->get('/dosen/lowongan');
+
+        $response->assertOk()
+            ->assertDontSee('Buat Lowongan baru')
+            ->assertSee('Buat Lowongan Asisten Praktikum')
+            ->assertSee(route('dosen.lowongan.store'));
+    }
+
     private function createLowongan(): Pengumuman
     {
         return Pengumuman::query()->create([

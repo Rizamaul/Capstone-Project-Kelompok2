@@ -32,7 +32,7 @@
                         $isDashboard = request()->is('mahasiswa/dashboard');
                         $isPengumuman = request()->is('mahasiswa/lowongan*');
                         $isStatus = request()->is('mahasiswa/status*');
-                        $isTimesheet = request()->is('mahasiswa/timesheet*');
+                        $isKelolaKerja = request()->is('mahasiswa/kelola-kerja*') || request()->is('mahasiswa/timesheet*');
                     @endphp
 
                     <!-- Dashboard -->
@@ -62,13 +62,13 @@
                         <span>Status Pendaftaran</span>
                     </a>
 
-                    <!-- TimeSheet -->
-                    <a href="{{ route('mahasiswa.timesheet') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isTimesheet ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
-                        <svg class="w-5 h-5 {{ $isTimesheet ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <!-- Kelola Kerja -->
+                    <a href="{{ route('mahasiswa.kelola-kerja.index') }}" 
+                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isKelolaKerja ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                        <svg class="w-5 h-5 {{ $isKelolaKerja ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        <span>TimeSheet</span>
+                        <span>Kelola Kerja</span>
                     </a>
                 </nav>
             </div>

@@ -7,7 +7,7 @@
             <h1 class="text-2xl font-bold text-[#2058B2]">Dashboard Rekrutmen Asisten</h1>
             <p class="mt-1 text-sm text-gray-500">Ringkasan pengumuman, pendaftar, dan timesheet berdasarkan data tersimpan.</p>
         </div>
-        <a href="{{ route('dosen.lowongan.create') }}" class="rounded-xl bg-[#2058B2] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
+        <a href="{{ route('dosen.lowongan.index', ['buat' => 1]) }}" class="rounded-xl bg-[#2058B2] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
             + Buat pengumuman
         </a>
     </header>

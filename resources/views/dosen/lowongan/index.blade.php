@@ -1,7 +1,7 @@
 @extends('layouts.dosen')
 
 @section('content')
-<div>
+<div x-data="{ createModalOpen: {{ ($errors->any() || request()->boolean('buat')) ? 'true' : 'false' }} }">
     <div class="flex items-center justify-between mb-6">
         <div>
             <h1 class="text-2xl font-bold text-[#2058B2]">Daftar Lowongan Asisten</h1>
@@ -12,9 +12,11 @@
                 </a>
             @endif
         </div>
-        <a href="{{ route('dosen.lowongan.create') }}" class="bg-[#2058B2] text-white px-4 py-3 rounded-lg text-sm font-semibold hover:bg-blue-700">
+        <button type="button"
+                @click="createModalOpen = true"
+                class="bg-[#2058B2] text-white px-4 py-3 rounded-lg text-sm font-semibold hover:bg-blue-700 cursor-pointer">
             + Buat Pengumuman
-        </a>
+        </button>
     </div>
 
     @if(session('success'))
@@ -46,6 +48,57 @@
                 <p class="mt-2 text-sm text-gray-500">Buat pengumuman pertama untuk mulai menerima pendaftar.</p>
             </div>
         @endif
+    </div>
+
+    <!-- MODAL POPUP: BUAT LOWONGAN BARU -->
+    <div x-show="createModalOpen"
+         x-cloak
+         @keydown.escape.window="createModalOpen = false"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div @click.away="if (! $event.target.closest('.flatpickr-calendar')) createModalOpen = false"
+             class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-gray-100 max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 shrink-0">
+                <div>
+                    <h2 class="text-xl font-bold text-[#2058B2]">Buat Lowongan Asisten Praktikum</h2>
+                    <p class="mt-0.5 text-xs text-gray-500">Isi informasi mata kuliah dan persyaratan rekrutmen.</p>
+                </div>
+                <button type="button"
+                        @click="createModalOpen = false"
+                        aria-label="Tutup modal"
+                        class="w-8 h-8 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 font-bold flex items-center justify-center cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <form action="{{ route('dosen.lowongan.store') }}" method="POST" class="p-6 overflow-y-auto space-y-5">
+                @csrf
+
+                @if($errors->any())
+                    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+                        <p class="font-bold">Periksa kembali formulir:</p>
+                        <ul class="mt-2 list-inside list-disc">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @include('dosen.lowongan._form', ['lowongan' => null])
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button"
+                            @click="createModalOpen = false"
+                            class="rounded-lg border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="rounded-lg bg-[#2058B2] px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer">
+                        Publikasikan
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 @endsection
