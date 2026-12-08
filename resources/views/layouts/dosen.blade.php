@@ -75,13 +75,26 @@
 
             <!-- Tombol Logout (Sama dengan Mahasiswa: Abu-abu, hover merah) -->
             <div>
-                <a href="{{ route('home') }}" aria-label="Keluar ke pilihan ruang kerja" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group">
-                    <svg class="w-5 h-5 text-gray-500 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                    </svg>
-                    <span>Log Out</span>
-                    <span class="sr-only">Keluar</span>
-                </a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" aria-label="Log Out" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group text-left">
+                            <svg class="w-5 h-5 text-gray-500 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                            <span>Log Out</span>
+                            <span class="sr-only">Keluar</span>
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('home') }}" aria-label="Keluar ke pilihan ruang kerja" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group">
+                        <svg class="w-5 h-5 text-gray-500 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                        </svg>
+                        <span>Log Out</span>
+                        <span class="sr-only">Keluar</span>
+                    </a>
+                @endauth
             </div>
         </aside>
 
@@ -195,8 +208,14 @@
                     <div class="flex items-center gap-3 pl-6 border-l border-gray-200">
                         <img src="{{ asset('images/foto-avatar.svg') }}" alt="Foto" class="w-10 h-10 rounded-full object-cover border border-gray-200 shadow-xs bg-gray-100">
                         <div>
-                            <p class="text-sm font-bold text-gray-900 whitespace-nowrap">Nama Dosen Pemangku</p>
-                            <p class="text-xs text-gray-500">Title dosen</p>
+                            <p class="text-sm font-bold text-gray-900 whitespace-nowrap">{{ auth()->user()?->name ?? 'Nama Dosen Pemangku' }}</p>
+                            <p class="text-xs text-gray-500">
+                                @if (auth()->check())
+                                    {{ auth()->user()->identity_number ? 'NIP '.auth()->user()->identity_number : 'Dosen Pengampu' }}
+                                @else
+                                    Title dosen
+                                @endif
+                            </p>
                         </div>
                     </div>
                 </div>

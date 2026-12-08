@@ -22,9 +22,19 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('development.role-picker'))->name('home');
 
-Route::get('/dashboard', fn () => view('dashboard'))
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
+Route::get('/dashboard', function () {
+    $user = auth()->user();
+
+    if ($user?->isDosen()) {
+        return redirect()->route('dosen.dashboard');
+    }
+
+    if ($user?->isMahasiswa()) {
+        return redirect()->route('mahasiswa.dashboard');
+    }
+
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

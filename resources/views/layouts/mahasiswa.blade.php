@@ -75,13 +75,26 @@
 
             <!-- Tombol Logout -->
             <div>
-                <a href="{{ route('home') }}" aria-label="Keluar" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                    </svg>
-                    <span>Log Out</span>
-                    <span class="sr-only">Keluar</span>
-                </a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" aria-label="Log Out" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors text-left">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                            <span>Log Out</span>
+                            <span class="sr-only">Keluar</span>
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('home') }}" aria-label="Keluar" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                        </svg>
+                        <span>Log Out</span>
+                        <span class="sr-only">Keluar</span>
+                    </a>
+                @endauth
             </div>
         </aside>
 
@@ -187,8 +200,14 @@
                     <div class="flex items-center gap-3">
                         <img src="{{ asset('images/foto-avatar.svg') }}" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-gray-200">
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-gray-900 leading-tight">Nama Mahasiswa Aktif</p>
-                            <p class="text-[10px] text-gray-500 mt-0.5">Jurusan</p>
+                            <p class="text-xs font-bold text-gray-900 leading-tight">{{ auth()->user()?->name ?? 'Nama Mahasiswa Aktif' }}</p>
+                            <p class="text-[10px] text-gray-500 mt-0.5">
+                                @if (auth()->check())
+                                    {{ auth()->user()->identity_number ? 'NIM '.auth()->user()->identity_number : 'Mahasiswa' }}
+                                @else
+                                    Jurusan
+                                @endif
+                            </p>
                         </div>
                     </div>
                 </div>

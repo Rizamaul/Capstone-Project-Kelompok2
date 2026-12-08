@@ -25,13 +25,18 @@
                     <span class="block text-[10px] font-semibold tracking-[.2em] text-slate-500">PORTAL ASISTEN PRAKTIKUM</span>
                 </span>
             </a>
-            <span class="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-3 py-1.5 text-[10px] font-bold tracking-[.14em] text-[#2058B2] shadow-sm sm:px-4 sm:text-xs">
-                <span class="relative flex h-2 w-2">
-                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-60 motion-reduce:animate-none"></span>
-                    <span class="relative inline-flex h-2 w-2 rounded-full bg-[#2058B2]"></span>
+            <div class="flex items-center gap-2.5">
+                <a href="{{ route('login') }}" class="inline-flex items-center rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#2058B2] shadow-sm transition hover:bg-blue-50">
+                    Masuk / Daftar
+                </a>
+                <span class="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-3 py-1.5 text-[10px] font-bold tracking-[.14em] text-[#2058B2] shadow-sm sm:px-4 sm:text-xs">
+                    <span class="relative flex h-2 w-2">
+                        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-60 motion-reduce:animate-none"></span>
+                        <span class="relative inline-flex h-2 w-2 rounded-full bg-[#2058B2]"></span>
+                    </span>
+                    DEVELOPMENT MODE
                 </span>
-                DEVELOPMENT MODE
-            </span>
+            </div>
         </header>
 
         <main class="flex flex-1 items-center py-10 sm:py-16">
