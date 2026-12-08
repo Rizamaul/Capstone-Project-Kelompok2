@@ -207,20 +207,7 @@
                         </div>
                     </div>
 
-                    <!-- Profil Mahasiswa -->
-                    <div class="flex items-center gap-3">
-                        <img src="{{ asset('images/foto-avatar.svg') }}" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-gray-200">
-                        <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-gray-900 leading-tight">{{ auth()->user()?->name ?? 'Nama Mahasiswa Aktif' }}</p>
-                            <p class="text-[10px] text-gray-500 mt-0.5">
-                                @if (auth()->check())
-                                    {{ auth()->user()->identity_number ? 'NIM '.auth()->user()->identity_number : 'Mahasiswa' }}
-                                @else
-                                    Jurusan
-                                @endif
-                            </p>
-                        </div>
-                    </div>
+                    @include('profile.partials.profile-dropdown', ['portal' => 'mahasiswa'])
                 </div>
             </header>
 

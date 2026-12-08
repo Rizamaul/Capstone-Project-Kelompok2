@@ -12,10 +12,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role', 20)->nullable()->after('name');
-            $table->string('username', 50)->nullable()->unique()->after('role');
-            $table->string('identity_number', 30)->nullable()->after('username');
-            $table->string('phone', 25)->nullable()->after('email');
+            if (! Schema::hasColumn('users', 'role')) {
+                $table->string('role', 30)->nullable()->after('name');
+            }
+            if (! Schema::hasColumn('users', 'username')) {
+                $table->string('username', 50)->nullable()->unique()->after('role');
+            }
+            if (! Schema::hasColumn('users', 'identity_number')) {
+                $table->string('identity_number', 30)->nullable()->after('username');
+            }
+            if (! Schema::hasColumn('users', 'phone')) {
+                $table->string('phone', 25)->nullable()->after('email');
+            }
         });
     }
 
@@ -25,8 +33,16 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropUnique(['username']);
-            $table->dropColumn(['role', 'username', 'identity_number', 'phone']);
+            if (Schema::hasColumn('users', 'username')) {
+                $table->dropUnique(['username']);
+            }
+            $columns = array_filter(
+                ['username', 'identity_number', 'phone'],
+                fn (string $column): bool => Schema::hasColumn('users', $column)
+            );
+            if ($columns !== []) {
+                $table->dropColumn($columns);
+            }
         });
     }
 };

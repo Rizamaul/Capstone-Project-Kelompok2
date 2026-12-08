@@ -96,4 +96,45 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_profile_edit_and_show_render_with_portal_fields_and_sync_auth_columns(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'dosen',
+            'identity_number' => '198801012015041002',
+            'phone' => '081211112222',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/profile?portal=dosen')
+            ->assertOk()
+            ->assertSee('198801012015041002')
+            ->assertSee('081211112222')
+            ->assertSee('Edit Profil');
+
+        $this->actingAs($user)
+            ->get('/profile/edit?portal=dosen')
+            ->assertOk()
+            ->assertSee('Informasi Data Diri');
+
+        $this->actingAs($user)
+            ->patch('/profile', [
+                'portal' => 'dosen',
+                'name' => 'Dr. Dias Updated',
+                'email' => $user->email,
+                'nim_nip' => '198801012015049999',
+                'program_studi' => 'Ilmu Komputer',
+                'no_hp' => '081299990000',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile?portal=dosen');
+
+        $user->refresh();
+        $this->assertSame('Dr. Dias Updated', $user->name);
+        $this->assertSame('198801012015049999', $user->nim_nip);
+        $this->assertSame('198801012015049999', $user->identity_number);
+        $this->assertSame('Ilmu Komputer', $user->program_studi);
+        $this->assertSame('081299990000', $user->no_hp);
+        $this->assertSame('081299990000', $user->phone);
+    }
 }

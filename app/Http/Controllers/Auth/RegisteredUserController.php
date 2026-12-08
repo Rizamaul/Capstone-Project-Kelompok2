@@ -68,8 +68,10 @@ class RegisteredUserController extends Controller
             'role' => $validated['role'] ?? null,
             'username' => $validated['username'] ?? null,
             'identity_number' => $validated['identity_number'] ?? null,
+            'nim_nip' => $validated['identity_number'] ?? null,
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
+            'no_hp' => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
         ]);
 

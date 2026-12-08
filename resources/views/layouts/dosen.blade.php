@@ -215,20 +215,7 @@
                         </div>
                     </div>
 
-                    <!-- Profil Dosen -->
-                    <div class="flex items-center gap-3 pl-6 border-l border-gray-200">
-                        <img src="{{ asset('images/foto-avatar.svg') }}" alt="Foto" class="w-10 h-10 rounded-full object-cover border border-gray-200 shadow-xs bg-gray-100">
-                        <div>
-                            <p class="text-sm font-bold text-gray-900 whitespace-nowrap">{{ auth()->user()?->name ?? 'Nama Dosen Pemangku' }}</p>
-                            <p class="text-xs text-gray-500">
-                                @if (auth()->check())
-                                    {{ auth()->user()->identity_number ? 'NIP '.auth()->user()->identity_number : 'Dosen Pengampu' }}
-                                @else
-                                    Title dosen
-                                @endif
-                            </p>
-                        </div>
-                    </div>
+                    @include('profile.partials.profile-dropdown', ['portal' => 'dosen'])
                 </div>
             </header>
 
