@@ -5,10 +5,9 @@
         ?? \App\Models\User::query()->first();
     $avatarUrl = $activeUser?->avatar_url ?? asset('images/foto-avatar.svg');
     $displayName = $activeUser?->name ?? ($isDosen ? 'Nama Dosen Pemangku' : 'Nama Mahasiswa Aktif');
-    $subtitle = $activeUser?->program_studi
-        ?: ($activeUser?->nim_nip
-            ? ($isDosen ? 'NIP ' : 'NIM ').$activeUser->nim_nip
-            : ($isDosen ? 'Dosen Pengampu' : 'Mahasiswa'));
+    $identityLabel = $activeUser?->nim_nip ? ($isDosen ? 'NIP ' : 'NIM ').$activeUser->nim_nip : null;
+    $subtitle = collect([$identityLabel, $activeUser?->program_studi])->filter()->implode(' · ')
+        ?: ($isDosen ? 'Dosen Pengampu' : 'Mahasiswa');
     $emailLabel = $activeUser?->email ?? ($isDosen ? 'Portal Dosen · ASISTIN' : 'Portal Mahasiswa · ASISTIN');
 @endphp
 

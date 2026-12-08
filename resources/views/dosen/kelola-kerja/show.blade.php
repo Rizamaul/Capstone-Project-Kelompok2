@@ -8,8 +8,18 @@
          rejectUrl: '',
          rejectName: '',
          showPayModal: false,
-         payAssistant: { id: null, nama: '', nim: '', entries: [] },
+         payAssistant: { id: null, nama: '', nim: '', bank: '', rekening: '', entries: [] },
          selectedIds: [],
+         copiedKey: '',
+         copyText(text, key) {
+             if (!text) return;
+             if (navigator.clipboard?.writeText) {
+                 navigator.clipboard.writeText(String(text)).then(() => {
+                     this.copiedKey = key;
+                     setTimeout(() => { if (this.copiedKey === key) this.copiedKey = ''; }, 1800);
+                 }).catch(() => {});
+             }
+         },
          openRejectModal(url, name) {
              this.rejectUrl = url;
              this.rejectName = name;
@@ -243,6 +253,7 @@
                     <thead>
                         <tr class="bg-[#F0F5FD] border-b border-blue-100/50 text-[#1E5EFF] font-bold">
                             <th class="py-3.5 px-5">Asisten</th>
+                            <th class="py-3.5 px-5">Rekening Tujuan (BNI)</th>
                             <th class="py-3.5 px-5">Belum Dibayar</th>
                             <th class="py-3.5 px-5">Sudah Dibayar</th>
                             <th class="py-3.5 px-5 text-right">Aksi</th>
@@ -254,6 +265,23 @@
                                 <td class="py-4 px-5">
                                     <p class="font-bold text-gray-900">{{ $asisten['nama'] }}</p>
                                     <p class="text-[11px] text-gray-400">NIM {{ $asisten['nim'] }}</p>
+                                </td>
+                                <td class="py-4 px-5 whitespace-nowrap">
+                                    @if(!empty($asisten['nomor_rekening']))
+                                        <div class="inline-flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-1.5">
+                                            <span class="rounded-md bg-[#1E5EFF] px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $asisten['nama_bank'] ?: 'BNI' }}</span>
+                                            <span class="font-mono font-bold text-gray-900">{{ $asisten['nomor_rekening'] }}</span>
+                                            <button type="button"
+                                                    @click="copyText(@js($asisten['nomor_rekening']), 'row-{{ $asisten['asisten_id'] }}')"
+                                                    class="rounded-lg border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1E5EFF] hover:bg-blue-50 cursor-pointer">
+                                                <span x-text="copiedKey === 'row-{{ $asisten['asisten_id'] }}' ? '✓ Tersalin' : 'Salin'">Salin</span>
+                                            </button>
+                                        </div>
+                                    @else
+                                        <span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
+                                            Belum diisi mahasiswa
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="py-4 px-5">
                                     <p class="font-bold {{ $asisten['unpaid_honor'] > 0 ? 'text-amber-600' : 'text-gray-700' }}">
@@ -274,6 +302,8 @@
                                                     id: {{ $asisten['asisten_id'] }},
                                                     nama: @js($asisten['nama']),
                                                     nim: @js($asisten['nim']),
+                                                    bank: @js($asisten['nama_bank']),
+                                                    rekening: @js($asisten['nomor_rekening']),
                                                     entries: @js($asisten['unpaid_entries'])
                                                 })"
                                                 class="px-4 py-2 rounded-xl bg-[#1E5EFF] text-white font-bold hover:bg-blue-700 cursor-pointer">
@@ -286,7 +316,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="py-8 text-center text-gray-400">Belum ada timesheet yang disetujui pada mata kuliah ini.</td>
+                                <td colspan="5" class="py-8 text-center text-gray-400">Belum ada timesheet yang disetujui pada mata kuliah ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -379,6 +409,9 @@
                 <div>
                     <h3 class="text-base font-bold text-gray-900">Kirim Bukti Pembayaran Honor</h3>
                     <p class="text-xs text-gray-500 mt-0.5"><span class="font-semibold text-gray-800" x-text="payAssistant.nama"></span> · NIM <span x-text="payAssistant.nim"></span></p>
+                    <p x-show="payAssistant.rekening" x-cloak class="text-[11px] text-[#1E5EFF] font-semibold mt-0.5">
+                        Rekening: <span x-text="(payAssistant.bank ? payAssistant.bank + ' · ' : '') + payAssistant.rekening"></span>
+                    </p>
                 </div>
                 <button type="button" @click="showPayModal = false" class="text-gray-400 hover:text-gray-700 font-bold cursor-pointer">✕</button>
             </div>
@@ -408,6 +441,26 @@
                 <div class="rounded-xl bg-[#EFF5FF] border border-blue-200/70 p-3.5 flex items-center justify-between">
                     <span class="font-bold text-gray-700">Total Pembayaran Terpilih:</span>
                     <span class="text-base font-extrabold text-[#1E5EFF]" x-text="selectedTotalHours + ' Jam · ' + formatRp(selectedTotalHonor)"></span>
+                </div>
+
+                <div x-show="payAssistant.rekening" x-cloak class="rounded-xl border border-blue-200 bg-white p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Rekening Tujuan Transfer</p>
+                        <p class="text-xs font-bold text-gray-900 mt-0.5">
+                            <span class="inline-block rounded bg-[#1E5EFF] px-1.5 py-0.5 text-[10px] font-bold text-white mr-1" x-text="payAssistant.bank || 'BNI'"></span>
+                            <span class="font-mono text-sm" x-text="payAssistant.rekening"></span>
+                        </p>
+                        <p class="text-[11px] text-gray-500 mt-0.5">a.n. <span class="font-semibold text-gray-700" x-text="payAssistant.nama"></span></p>
+                    </div>
+                    <button type="button"
+                            @click="copyText(payAssistant.rekening, 'modal-rek')"
+                            class="shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#1E5EFF] hover:bg-blue-100 cursor-pointer">
+                        <span x-text="copiedKey === 'modal-rek' ? '✓ Tersalin' : 'Salin Rekening'"></span>
+                    </button>
+                </div>
+
+                <div x-show="!payAssistant.rekening" x-cloak class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+                    <span class="font-bold">Catatan:</span> Mahasiswa ini belum mengisi nomor rekening BNI di profilnya.
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

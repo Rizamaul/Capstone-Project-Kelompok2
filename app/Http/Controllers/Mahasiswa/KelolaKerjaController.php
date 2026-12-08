@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PembayaranHonor;
 use App\Models\Pengumuman;
 use App\Models\Timesheet;
+use App\Models\User;
 use App\Services\KelolaKerjaService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -18,15 +19,24 @@ class KelolaKerjaController extends Controller
 {
     public function __construct(private readonly KelolaKerjaService $service) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $userId = auth()->id() ?? 1;
+        $q = trim((string) $request->query('q', ''));
         $registrations = $this->service->approvedRegistrationsForCurrentUser();
 
         $courses = $registrations
             ->map(fn ($reg): ?Pengumuman => $reg->lowongan)
             ->filter()
             ->unique('id')
+            ->when($q !== '', fn ($collection) => $collection->filter(function (Pengumuman $course) use ($q): bool {
+                $needle = mb_strtolower($q);
+
+                return str_contains(mb_strtolower((string) $course->mata_kuliah), $needle)
+                    || str_contains(mb_strtolower((string) $course->kode), $needle)
+                    || str_contains(mb_strtolower((string) $course->kelas), $needle)
+                    || str_contains(mb_strtolower((string) $course->semester), $needle);
+            }))
             ->sortBy('mata_kuliah')
             ->values()
             ->map(function (Pengumuman $course) use ($userId): array {
@@ -44,7 +54,8 @@ class KelolaKerjaController extends Controller
             'courses',
             'quota',
             'totalUnpaidHonor',
-            'totalPaidHonor'
+            'totalPaidHonor',
+            'q'
         ));
     }
 
@@ -52,14 +63,23 @@ class KelolaKerjaController extends Controller
     {
         $userId = auth()->id() ?? 1;
         $tab = $request->query('tab') === 'honor' ? 'honor' : 'timesheet';
+        $q = trim((string) $request->query('q', ''));
         $registration = $this->service->approvedRegistrationForCourse($lowongan);
 
-        $entries = $this->service->courseTimesheetQuery($lowongan)
+        $entriesQuery = $this->service->courseTimesheetQuery($lowongan)
             ->where('asisten_id', $userId)
             ->with('pembayaranHonor')
             ->latest('tanggal')
-            ->latest('id')
-            ->get();
+            ->latest('id');
+
+        if ($q !== '') {
+            $entriesQuery->where(function ($sub) use ($q): void {
+                $sub->where('aktivitas', 'like', "%{$q}%")
+                    ->orWhere('uraian_pekerjaan', 'like', "%{$q}%");
+            });
+        }
+
+        $entries = $entriesQuery->get();
 
         abort_if(! $registration && $entries->isEmpty(), 403, 'Anda belum terdaftar sebagai asisten aktif pada mata kuliah ini.');
 
@@ -80,6 +100,9 @@ class KelolaKerjaController extends Controller
             ->get();
 
         $isAsistenKursus = $registration !== null;
+        $mahasiswaUser = auth()->user()
+            ?? User::query()->where('role', 'mahasiswa')->first()
+            ?? User::query()->find($userId);
 
         return view('mahasiswa.kelola-kerja.show', compact(
             'lowongan',
@@ -90,7 +113,8 @@ class KelolaKerjaController extends Controller
             'entries',
             'unpaidEntries',
             'payments',
-            'isAsistenKursus'
+            'isAsistenKursus',
+            'mahasiswaUser'
         ));
     }
 

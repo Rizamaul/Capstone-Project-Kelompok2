@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'role', 'username', 'identity_number', 'nim_nip', 'program_studi', 'email', 'phone', 'no_hp', 'avatar', 'password'])]
+#[Fillable(['name', 'role', 'username', 'identity_number', 'nim_nip', 'program_studi', 'email', 'phone', 'no_hp', 'nama_bank', 'nomor_rekening', 'avatar', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

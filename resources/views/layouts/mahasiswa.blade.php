@@ -111,7 +111,15 @@
                 </div>
 
                 <!-- Search Input Bar -->
-                <form action="{{ route('mahasiswa.lowongan.index') }}" method="GET" class="flex-1 max-w-xl">
+                @php
+                    $mahasiswaSearchAction = match (true) {
+                        request()->routeIs('mahasiswa.kelola-kerja.show') => url()->current(),
+                        request()->is('mahasiswa/kelola-kerja*') => route('mahasiswa.kelola-kerja.index'),
+                        request()->is('mahasiswa/status*') => route('mahasiswa.status'),
+                        default => route('mahasiswa.lowongan.index'),
+                    };
+                @endphp
+                <form action="{{ $mahasiswaSearchAction }}" method="GET" class="flex-1 max-w-xl">
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

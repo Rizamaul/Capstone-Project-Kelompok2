@@ -140,6 +140,32 @@ class KelolaKerjaTest extends TestCase
             'status_pembayaran' => 'belum_dibayar',
         ]);
 
+        // Before filling BNI bank account, Dosen sees "Belum diisi mahasiswa" & Mahasiswa sees reminder
+        $this->actingAs($dosen)
+            ->get('/dosen/kelola-kerja/'.$course->id.'?tab=honor')
+            ->assertOk()
+            ->assertSee('Rekening Tujuan (BNI)')
+            ->assertSee('Belum diisi mahasiswa');
+
+        $this->actingAs($asisten)
+            ->get('/mahasiswa/kelola-kerja/'.$course->id.'?tab=honor')
+            ->assertOk()
+            ->assertSee('Isi Rekening BNI di Profil');
+
+        $asisten->update(['nama_bank' => 'BNI', 'nomor_rekening' => '0987654321']);
+
+        $this->actingAs($dosen)
+            ->get('/dosen/kelola-kerja/'.$course->id.'?tab=honor')
+            ->assertOk()
+            ->assertSee('0987654321')
+            ->assertSee('BNI');
+
+        $this->actingAs($asisten)
+            ->get('/mahasiswa/kelola-kerja/'.$course->id.'?tab=honor')
+            ->assertOk()
+            ->assertSee('0987654321')
+            ->assertDontSee('Isi Rekening BNI di Profil');
+
         // Reject paying an unapproved timesheet
         $this->actingAs($dosen)
             ->post('/dosen/kelola-kerja/'.$course->id.'/pembayaran', [

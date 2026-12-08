@@ -102,14 +102,19 @@ class ProfileController extends Controller
         $user = $this->resolveUser($request);
         $validated = $request->validated();
 
+        $nomorRekening = $validated['nomor_rekening'] ?? null;
+        $namaBank = $validated['nama_bank'] ?? ($nomorRekening ? 'BNI' : null);
+
         $user->fill([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'nim_nip' => $validated['nim_nip'] ?? null,
             'identity_number' => $validated['nim_nip'] ?? null,
-            'program_studi' => $validated['program_studi'] ?? null,
+            'program_studi' => $validated['program_studi'] ?? $user->program_studi,
             'no_hp' => $validated['no_hp'] ?? null,
             'phone' => $validated['no_hp'] ?? null,
+            'nama_bank' => $namaBank,
+            'nomor_rekening' => $nomorRekening,
         ]);
 
         if ($user->isDirty('email')) {

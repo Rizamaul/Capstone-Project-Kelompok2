@@ -69,6 +69,7 @@ class RegisteredUserController extends Controller
             'username' => $validated['username'] ?? null,
             'identity_number' => $validated['identity_number'] ?? null,
             'nim_nip' => $validated['identity_number'] ?? null,
+            'program_studi' => $hasPortalRole ? 'Ilmu Komputer' : null,
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'no_hp' => $validated['phone'] ?? null,

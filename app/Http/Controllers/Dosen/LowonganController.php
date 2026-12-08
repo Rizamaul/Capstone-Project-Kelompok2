@@ -86,9 +86,10 @@ class LowonganController extends Controller
     {
         $validated = $request->validate($this->rules());
 
-        $lowongan = Pengumuman::create($this->attributes($validated) + [
+        $lowongan = Pengumuman::create([
             'dosen_id' => auth()->id() ?? 1,
-        ]);
+            'status_aktif' => true,
+        ] + $this->attributes($validated));
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -170,7 +171,6 @@ class LowonganController extends Controller
     private function rules(bool $partial = false): array
     {
         $required = $partial ? ['sometimes', 'required'] : ['required'];
-        $statusRequired = $partial ? ['sometimes', 'required'] : ['required'];
 
         return [
             'nama' => [...$required, 'string', 'max:255'],
@@ -189,7 +189,7 @@ class LowonganController extends Controller
             'berkas_diminta' => ['sometimes', 'array'],
             'berkas_diminta.*' => ['string', 'max:100'],
             'berkas_diminta_present' => ['sometimes', 'accepted'],
-            'status' => [...$statusRequired, Rule::in(['aktif', 'tutup'])],
+            'status' => ['sometimes', 'required', Rule::in(['aktif', 'tutup'])],
         ];
     }
 

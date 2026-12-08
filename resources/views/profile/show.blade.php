@@ -99,6 +99,16 @@
                             {{ $user->created_at ? $user->created_at->translatedFormat('d F Y') : '-' }}
                         </dd>
                     </div>
+
+                    <div class="rounded-xl border border-gray-100 bg-[#F8F9FA] p-4">
+                        <dt class="text-xs font-medium text-gray-500">Nama Bank</dt>
+                        <dd class="mt-1 text-sm font-bold text-gray-900">{{ $user->nama_bank ?: '-' }}</dd>
+                    </div>
+
+                    <div class="rounded-xl border border-gray-100 bg-[#F8F9FA] p-4">
+                        <dt class="text-xs font-medium text-gray-500">Nomor Rekening</dt>
+                        <dd class="mt-1 text-sm font-bold text-gray-900">{{ $user->nomor_rekening ?: '-' }}</dd>
+                    </div>
                 </dl>
             </div>
         </div>

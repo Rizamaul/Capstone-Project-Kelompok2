@@ -118,6 +118,8 @@ class KelolaKerjaController extends Controller
                     'asisten_id' => (int) $asistenId,
                     'nama' => $nama,
                     'nim' => $nim,
+                    'nama_bank' => $first?->asisten?->nama_bank,
+                    'nomor_rekening' => $first?->asisten?->nomor_rekening,
                     'unpaid_hours' => $unpaidHours,
                     'paid_hours' => $paidHours,
                     'unpaid_honor' => $unpaidHonor,

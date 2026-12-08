@@ -45,8 +45,8 @@
                     {{ strtoupper(substr($entry->asisten?->name ?? 'M', 0, 1)) }}
                 </div>
                 <div>
-                    <p class="font-bold text-gray-900 text-sm">{{ $entry->asisten?->name ?? 'Nama Mahasiswa Aktif' }}</p>
-                    <p class="text-gray-400">NIM : {{ $entry->asisten?->nim ?? '105223045' }}</p>
+                    <p class="font-bold text-gray-900 text-sm">{{ $entry->asisten?->name ?? auth()->user()?->name ?? 'Asisten Praktikum' }}</p>
+                    <p class="text-gray-400">NIM : {{ $entry->asisten?->nim_nip ?? auth()->user()?->nim_nip ?? '-' }}</p>
                 </div>
             </div>
             

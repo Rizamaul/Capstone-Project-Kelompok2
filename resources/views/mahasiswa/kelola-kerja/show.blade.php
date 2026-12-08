@@ -170,6 +170,37 @@
         </div>
     @else
         <!-- TAB 2: HONOR & BUKTI PEMBAYARAN -->
+        @if(!empty($mahasiswaUser?->nomor_rekening))
+            <div class="rounded-2xl border border-blue-200 bg-[#EFF5FF] px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="rounded-lg bg-[#1E5EFF] px-2.5 py-1 text-xs font-bold text-white shrink-0">
+                        {{ $mahasiswaUser->nama_bank ?: 'BNI' }}
+                    </span>
+                    <div>
+                        <p class="text-xs font-bold text-gray-900">
+                            Rekening Pencairan Honor: <span class="font-mono text-sm text-[#1E5EFF]">{{ $mahasiswaUser->nomor_rekening }}</span>
+                        </p>
+                        <p class="text-[11px] text-gray-600 mt-0.5">Atas nama {{ $mahasiswaUser->name }} · Digunakan dosen saat transfer honor asistensi.</p>
+                    </div>
+                </div>
+                <a href="{{ route('profile.edit', ['portal' => 'mahasiswa']) }}"
+                   class="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-xs font-bold text-[#1E5EFF] hover:bg-blue-50 transition-colors shrink-0">
+                    Ubah di Profil
+                </a>
+            </div>
+        @else
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold text-amber-900">Nomor rekening BNI Anda belum diisi</p>
+                    <p class="text-[11px] text-amber-800 mt-0.5">Lengkapi nomor rekening BNI di halaman profil agar dosen dapat mengirimkan pembayaran honor asistensi Anda.</p>
+                </div>
+                <a href="{{ route('profile.edit', ['portal' => 'mahasiswa']) }}"
+                   class="self-start sm:self-auto px-4 py-2 rounded-xl bg-amber-600 text-xs font-bold text-white hover:bg-amber-700 transition-colors shrink-0">
+                    Isi Rekening BNI di Profil →
+                </a>
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-xs">
                 <p class="text-xs font-semibold text-gray-500">Total Jam Disetujui</p>

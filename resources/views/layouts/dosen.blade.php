@@ -115,6 +115,8 @@
                     <!-- Kolom Pencarian -->
                     @php
                         $dosenSearchAction = match (true) {
+                            request()->routeIs('dosen.kelola-kerja.show') => url()->current(),
+                            request()->is('dosen/kelola-kerja*') => route('dosen.kelola-kerja.index'),
                             request()->is('dosen/timesheet*') => route('dosen.timesheet'),
                             request()->is('dosen/lowongan*') => route('dosen.lowongan.index'),
                             default => route('dosen.pendaftar.index'),
@@ -211,6 +213,12 @@
                                         Belum ada notifikasi baru untuk ditinjau.
                                     </div>
                                 @endforelse
+                            </div>
+
+                            <div class="border-t border-gray-100 bg-gray-50/70 px-5 py-2.5 text-center">
+                                <a href="{{ route('dosen.notifikasi') }}" class="text-xs font-bold text-[#1E5EFF] hover:underline">
+                                    Lihat Semua Notifikasi →
+                                </a>
                             </div>
                         </div>
                     </div>

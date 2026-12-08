@@ -125,6 +125,8 @@ class ProfileTest extends TestCase
                 'nim_nip' => '198801012015049999',
                 'program_studi' => 'Ilmu Komputer',
                 'no_hp' => '081299990000',
+                'nama_bank' => 'BNI',
+                'nomor_rekening' => '1234567890',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile?portal=dosen');
@@ -136,5 +138,30 @@ class ProfileTest extends TestCase
         $this->assertSame('Ilmu Komputer', $user->program_studi);
         $this->assertSame('081299990000', $user->no_hp);
         $this->assertSame('081299990000', $user->phone);
+        $this->assertSame('BNI', $user->nama_bank);
+        $this->assertSame('1234567890', $user->nomor_rekening);
+
+        $this->actingAs($user)
+            ->get('/profile?portal=dosen')
+            ->assertOk()
+            ->assertSee('BNI')
+            ->assertSee('1234567890');
+    }
+
+    public function test_invalid_bank_prodi_and_account_number_are_rejected(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/profile/edit')
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'program_studi' => 'Teknik Sipil',
+                'nama_bank' => 'BCA',
+                'nomor_rekening' => 'ABC-INVALID!',
+            ])
+            ->assertSessionHasErrors(['program_studi', 'nama_bank', 'nomor_rekening'])
+            ->assertRedirect('/profile/edit');
     }
 }
