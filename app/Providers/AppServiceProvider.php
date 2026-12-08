@@ -87,7 +87,10 @@ class AppServiceProvider extends ServiceProvider
                 ->values()
                 ->all();
 
-            $view->with('dosenNotifications', $dosenNotifications);
+            $view->with([
+                'dosenNotifications' => $dosenNotifications,
+                'dosenNotifSignature' => $this->notificationSignature($dosenNotifications),
+            ]);
         });
 
         View::composer('layouts.mahasiswa', function ($view): void {
@@ -170,7 +173,31 @@ class AppServiceProvider extends ServiceProvider
                 ->values()
                 ->all();
 
-            $view->with('mahasiswaNotifications', $mahasiswaNotifications);
+            $view->with([
+                'mahasiswaNotifications' => $mahasiswaNotifications,
+                'mahasiswaNotifSignature' => $this->notificationSignature($mahasiswaNotifications),
+            ]);
         });
+    }
+
+    /**
+     * Build a deterministic signature so client read state resets only when notifications change.
+     *
+     * @param  array<int, array<string, mixed>>  $notifications
+     */
+    private function notificationSignature(array $notifications): string
+    {
+        if ($notifications === []) {
+            return '';
+        }
+
+        $fingerprint = array_map(static fn (array $item): array => [
+            $item['title'] ?? '',
+            $item['message'] ?? '',
+            $item['timestamp'] ?? 0,
+            $item['url'] ?? '',
+        ], $notifications);
+
+        return sha1((string) json_encode($fingerprint));
     }
 }

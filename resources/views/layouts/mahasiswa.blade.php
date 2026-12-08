@@ -129,16 +129,26 @@
                 <!-- Profile & Notifications -->
                 <div class="flex items-center gap-5">
                     <!-- Bell Icon with notification popover -->
-                    <div class="relative" x-data="{ openNotif: false }" @click.outside="openNotif = false" @keydown.escape.window="openNotif = false">
+                    @php
+                        $hasMahasiswaNotif = !empty($mahasiswaNotifications);
+                        $mahasiswaNotifKey = 'asistin_notif_seen_mahasiswa_'.(auth()->id() ?? 'guest');
+                    @endphp
+                    <div class="relative"
+                         data-has-notif="{{ $hasMahasiswaNotif ? '1' : '0' }}"
+                         data-signature="{{ $mahasiswaNotifSignature ?? '' }}"
+                         data-seen-key="{{ $mahasiswaNotifKey }}"
+                         x-data="notifBell"
+                         @click.outside="openNotif = false"
+                         @keydown.escape.window="openNotif = false">
                         <button type="button"
-                                @click.stop="openNotif = !openNotif"
+                                @click.stop="toggleNotif()"
                                 aria-label="Buka notifikasi mahasiswa"
                                 class="relative text-gray-500 hover:text-[#1E5EFF] p-1 rounded-lg transition-colors cursor-pointer">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                             </svg>
-                            @if(!empty($mahasiswaNotifications))
-                                <span class="absolute top-0 right-0 w-2 h-2 bg-[#1E5EFF] rounded-full ring-2 ring-white"></span>
+                            @if($hasMahasiswaNotif)
+                                <span x-show="hasUnread" x-cloak class="absolute top-0 right-0 w-2 h-2 bg-[#1E5EFF] rounded-full ring-2 ring-white"></span>
                             @endif
                         </button>
 
@@ -156,7 +166,8 @@
                                     <h3 class="text-sm font-bold text-gray-900">Notifikasi</h3>
                                     <p class="text-[11px] text-gray-400">Pembaruan pendaftaran & timesheet Anda</p>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#1E5EFF] font-bold text-xs">
+                                <span :class="hasUnread ? 'bg-blue-50 text-[#1E5EFF]' : 'bg-gray-100 text-gray-500'"
+                                      class="px-2 py-0.5 rounded-full font-bold text-xs">
                                     {{ count($mahasiswaNotifications ?? []) }}
                                 </span>
                             </div>
@@ -177,7 +188,7 @@
                                             default => 'i',
                                         };
                                     @endphp
-                                    <a href="{{ $notif['url'] }}" class="flex items-start gap-3 p-4 hover:bg-blue-50/40 transition-colors">
+                                    <a href="{{ $notif['url'] }}" @click="markSeen()" class="flex items-start gap-3 p-4 hover:bg-blue-50/40 transition-colors">
                                         <span class="w-7 h-7 rounded-full border flex items-center justify-center shrink-0 text-xs font-bold {{ $dotClass }}">
                                             {{ $iconChar }}
                                         </span>
