@@ -27,6 +27,7 @@ class TimesheetController extends Controller
         $statistik = $this->statistics();
 
         $matakuliahOptions = Timesheet::query()
+            ->whereHas('lowongan', fn (Builder $query) => $query->where('dosen_id', auth()->id()))
             ->whereNotNull('mata_kuliah')
             ->distinct()
             ->orderBy('mata_kuliah')
@@ -66,7 +67,9 @@ class TimesheetController extends Controller
 
     public function show(int $id): View
     {
-        $entry = Timesheet::query()->with(['asisten', 'lowongan'])->findOrFail($id);
+        $entry = $this->ownedTimesheets()
+            ->with(['asisten', 'lowongan'])
+            ->findOrFail($id);
         $courseMetaMap = $this->courseMetaMap();
         $meta = $courseMetaMap[$entry->mata_kuliah ?? ''] ?? null;
         $parts = explode(' · ', (string) ($entry->mata_kuliah ?? ''), 2);
@@ -92,7 +95,9 @@ class TimesheetController extends Controller
             'catatan_revisi' => ['nullable', 'required_if:status,rejected', 'string', 'max:2000'],
         ]);
 
-        $entry = Timesheet::query()->with('lowongan')->findOrFail($id);
+        $entry = $this->ownedTimesheets()
+            ->with('lowongan')
+            ->findOrFail($id);
         abort_if($entry->status_approval !== 'pending', 409, 'Timesheet ini sudah ditinjau.');
 
         $course = $entry->lowongan ?? $this->service->findMatchingCourse($entry->mata_kuliah);
@@ -121,7 +126,7 @@ class TimesheetController extends Controller
 
     public function approvePending(): RedirectResponse
     {
-        $pending = Timesheet::query()
+        $pending = $this->ownedTimesheets()
             ->with('lowongan')
             ->where('status_approval', 'pending')
             ->get();
@@ -159,7 +164,9 @@ class TimesheetController extends Controller
             'semester' => ['nullable', 'string', 'max:60'],
         ]);
 
-        $query = Timesheet::query()->with(['asisten', 'lowongan'])->latest('tanggal');
+        $query = $this->ownedTimesheets()
+            ->with(['asisten', 'lowongan'])
+            ->latest('tanggal');
         $hasUserNim = Schema::hasColumn('users', 'nim');
 
         if (! empty($filters['q'])) {
@@ -202,7 +209,7 @@ class TimesheetController extends Controller
      */
     private function statistics(): array
     {
-        $approvedEntries = Timesheet::query()
+        $approvedEntries = $this->ownedTimesheets()
             ->with('lowongan')
             ->where('status_approval', 'approved')
             ->get();
@@ -218,11 +225,11 @@ class TimesheetController extends Controller
 
         return [
             'disetujui' => $approvedEntries->count(),
-            'menunggu' => Timesheet::query()->where('status_approval', 'pending')->count(),
+            'menunggu' => $this->ownedTimesheets()->where('status_approval', 'pending')->count(),
             'total_jam' => $totalJamDisetujui,
             'jam_mingguan' => $jamMingguan,
             'jam_bulanan' => $jamBulanan,
-            'total' => Timesheet::query()->count(),
+            'total' => $this->ownedTimesheets()->count(),
             'estimasi_honor' => $estimasiHonor,
         ];
     }
@@ -234,7 +241,10 @@ class TimesheetController extends Controller
     {
         $map = [];
 
-        foreach (Pengumuman::query()->latest()->get() as $lowongan) {
+        foreach (Pengumuman::query()
+            ->where('dosen_id', auth()->id())
+            ->latest()
+            ->get() as $lowongan) {
             $key = trim(($lowongan->kode ? $lowongan->kode.' · ' : '').$lowongan->mata_kuliah);
             $meta = [
                 'kode' => $lowongan->kode ?? '—',
@@ -247,5 +257,14 @@ class TimesheetController extends Controller
         }
 
         return $map;
+    }
+
+    /**
+     * @return Builder<Timesheet>
+     */
+    private function ownedTimesheets(): Builder
+    {
+        return Timesheet::query()
+            ->whereHas('lowongan', fn (Builder $query) => $query->where('dosen_id', auth()->id()));
     }
 }

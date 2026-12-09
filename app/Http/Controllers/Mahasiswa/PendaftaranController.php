@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Mahasiswa;
 use App\Http\Controllers\Controller;
 use App\Models\Pendaftaran;
 use App\Models\Pengumuman;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,15 +21,11 @@ use Throwable;
 
 class PendaftaranController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(): JsonResponse
     {
         $pendaftarans = Pendaftaran::query()
             ->with('lowongan')
-            ->when(
-                auth()->check(),
-                fn (EloquentBuilder $query) => $query->where('user_id', auth()->id()),
-                fn (EloquentBuilder $query) => $query->whereKey(session('mahasiswa.pendaftaran_id', 0))
-            )
+            ->where('user_id', auth()->id())
             ->latest()
             ->get()
             ->map(fn (Pendaftaran $pendaftaran): array => $this->present($pendaftaran))
@@ -180,47 +176,24 @@ class PendaftaranController extends Controller
             throw $exception;
         }
 
-        $registeredIds = array_values(array_unique(array_filter([
-            ...((array) session('mahasiswa.pendaftaran_ids', [])),
-            $pendaftaran->id,
-        ])));
-
-        session([
-            'mahasiswa.pendaftaran_id' => $pendaftaran->id,
-            'mahasiswa.pendaftaran_ids' => $registeredIds,
-        ]);
-
         return redirect()->route('mahasiswa.status')
             ->with('success', 'Pendaftaran berhasil dikirim. Pantau statusnya di halaman ini.');
     }
 
     private function hasExistingRegistration(int $lowonganId): bool
     {
-        if (auth()->check()) {
-            return Pendaftaran::query()
-                ->where('user_id', auth()->id())
-                ->where('lowongan_id', $lowonganId)
-                ->exists();
-        }
-
-        $sessionIds = array_values(array_unique(array_filter([
-            ...((array) session('mahasiswa.pendaftaran_ids', [])),
-            session('mahasiswa.pendaftaran_id'),
-        ])));
-
-        if ($sessionIds === []) {
-            return false;
-        }
-
         return Pendaftaran::query()
-            ->whereIn('id', $sessionIds)
+            ->where('user_id', auth()->id())
             ->where('lowongan_id', $lowonganId)
             ->exists();
     }
 
     public function edit(int $id): View
     {
-        $pendaftaran = Pendaftaran::with('lowongan')->findOrFail($id);
+        $pendaftaran = Pendaftaran::query()
+            ->with('lowongan')
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
         $lowongan = $pendaftaran->lowongan;
 
         return view('mahasiswa.edit-pendaftaran', [
@@ -240,7 +213,10 @@ class PendaftaranController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $pendaftaran = Pendaftaran::with('lowongan')->findOrFail($id);
+        $pendaftaran = Pendaftaran::query()
+            ->with('lowongan')
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
         $lowongan = $pendaftaran->lowongan;
 
         $allowedGrades = $lowongan ? $this->allowedGrades($lowongan) : ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'];
@@ -262,7 +238,7 @@ class PendaftaranController extends Controller
                 'string',
                 'max:20',
                 Rule::unique('pendaftaran', 'nim')
-                    ->where(fn (\Illuminate\Database\Query\Builder $query) => $query->where('lowongan_id', $pendaftaran->lowongan_id))
+                    ->where(fn (Builder $query) => $query->where('lowongan_id', $pendaftaran->lowongan_id))
                     ->ignore($pendaftaran->id),
             ],
             'nilai_matkul' => ['required', Rule::in($allowedGrades)],

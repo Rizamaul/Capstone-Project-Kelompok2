@@ -7,15 +7,22 @@ use App\Models\Pengumuman;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class PendaftaranStorageAndListTest extends TestCase
 {
+    private User $dosen;
+
+    private User $mahasiswa;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create(['role' => 'mahasiswa']));
+        $this->dosen = User::factory()->create(['role' => 'dosen']);
+        $this->mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+        $this->actingAs($this->mahasiswa);
     }
 
     public function test_pendaftaran_store_saves_files_to_public_storage(): void
@@ -53,11 +60,28 @@ class PendaftaranStorageAndListTest extends TestCase
             ->assertSee('required');
     }
 
+    public function test_mahasiswa_cannot_view_or_edit_another_students_application(): void
+    {
+        $pendaftaran = $this->createPendaftaran([
+            'user_id' => User::factory()->create(['role' => 'mahasiswa'])->id,
+        ]);
+
+        $this->get('/mahasiswa/status/'.$pendaftaran->id)->assertNotFound();
+        $this->get('/mahasiswa/pendaftaran/'.$pendaftaran->id.'/edit')->assertNotFound();
+        $this->put('/mahasiswa/pendaftaran/'.$pendaftaran->id, [])->assertNotFound();
+
+        $this->assertDatabaseHas('pendaftaran', [
+            'id' => $pendaftaran->id,
+            'nama' => 'Mahasiswa Penguji',
+            'status' => 'menunggu',
+        ]);
+    }
+
     public function test_dosen_can_list_pendaftar(): void
     {
         $pendaftaran = $this->createPendaftaran();
 
-        $response = $this->get('/dosen/pendaftar');
+        $response = $this->getAsDosen('/dosen/pendaftar');
 
         $response->assertOk()
             ->assertSee($pendaftaran->nama)
@@ -72,7 +96,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'transkrip_path' => 'pendaftaran/transkrip/sample.pdf',
         ]);
 
-        $response = $this->get('/dosen/pendaftar/'.$pendaftaran->id);
+        $response = $this->getAsDosen('/dosen/pendaftar/'.$pendaftaran->id);
 
         $response->assertOk()
             ->assertSee($pendaftaran->nama)
@@ -80,6 +104,32 @@ class PendaftaranStorageAndListTest extends TestCase
             ->assertSee('Pratinjau Berkas Pelamar')
             ->assertSee('Curriculum Vitae (CV)')
             ->assertSee('Transkrip Nilai / KSM');
+    }
+
+    public function test_dosen_can_only_list_and_manage_applications_for_their_own_lowongan(): void
+    {
+        $otherDosen = User::factory()->create(['role' => 'dosen']);
+        $foreignLowongan = $this->createLowongan(['dosen_id' => $otherDosen->id]);
+        $foreignApplication = $this->createPendaftaran([
+            'lowongan_id' => $foreignLowongan->id,
+            'nama' => 'Pelamar Milik Dosen Lain',
+        ]);
+
+        $this->getAsDosen('/dosen/pendaftar')
+            ->assertOk()
+            ->assertDontSee('Pelamar Milik Dosen Lain');
+
+        $this->getAsDosen('/dosen/pendaftar/'.$foreignApplication->id)->assertNotFound();
+        $this->postAsDosen('/dosen/pendaftar/'.$foreignApplication->id.'/verifikasi-berkas', [
+            'status' => 'ditolak',
+            'alasan' => 'Dokumen tidak sesuai persyaratan.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('pendaftaran', [
+            'id' => $foreignApplication->id,
+            'status' => 'menunggu',
+            'is_published' => false,
+        ]);
     }
 
     public function test_dosen_must_make_a_final_decision_after_the_interview_passes(): void
@@ -91,7 +141,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'waktu_wawancara' => now()->subHour(),
         ]);
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
             'hasil_wawancara' => 'lulus',
         ]);
 
@@ -104,7 +154,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => false,
         ]);
 
-        $finalResponse = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/keputusan-akhir', [
+        $finalResponse = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/keputusan-akhir', [
             'status_seleksi' => 'disetujui',
         ]);
 
@@ -127,7 +177,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => true,
         ]);
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
             'hasil_wawancara' => 'gagal',
             'catatan_hasil_wawancara' => 'Tidak memenuhi kriteria wawancara.',
         ]);
@@ -149,7 +199,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'hasil_wawancara' => 'lulus',
         ]);
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/keputusan-akhir', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/keputusan-akhir', [
             'status_seleksi' => 'ditolak',
             'catatan_dosen' => 'Kuota penempatan untuk periode ini sudah terpenuhi.',
         ]);
@@ -168,7 +218,7 @@ class PendaftaranStorageAndListTest extends TestCase
     {
         $pendaftaran = $this->createPendaftaran();
 
-        $this->patch('/dosen/pendaftar/'.$pendaftaran->id.'/status', [
+        $this->patchAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/status', [
             'status_seleksi' => 'disetujui',
         ])->assertNotFound();
 
@@ -221,11 +271,11 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => false,
         ]);
 
-        $this->post('/dosen/pendaftar/'.$waiting->id.'/hasil-wawancara', [
+        $this->postAsDosen('/dosen/pendaftar/'.$waiting->id.'/hasil-wawancara', [
             'hasil_wawancara' => 'lulus',
         ])->assertRedirect();
 
-        $response = $this->post('/dosen/pendaftar/'.$waiting->id.'/keputusan-akhir', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$waiting->id.'/keputusan-akhir', [
             'status_seleksi' => 'disetujui',
         ]);
 
@@ -244,7 +294,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => true,
         ]);
 
-        $response = $this->getJson('/mahasiswa/pendaftar');
+        $response = $this->getJsonAsMahasiswa('/mahasiswa/pendaftar');
 
         $response->assertOk()
             ->assertJsonMissing(['catatan_dosen' => 'Catatan internal rahasia.']);
@@ -286,7 +336,7 @@ class PendaftaranStorageAndListTest extends TestCase
     {
         $pendaftaran = $this->createPendaftaran();
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/verifikasi-berkas', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/verifikasi-berkas', [
             'status' => 'diverifikasi',
         ]);
         $response->assertSessionHas('success');
@@ -297,7 +347,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'status_berkas' => 'diverifikasi',
         ]);
 
-        $studentResponse = $this->get('/mahasiswa/status/'.$pendaftaran->id);
+        $studentResponse = $this->getAsMahasiswa('/mahasiswa/status/'.$pendaftaran->id);
         $studentResponse->assertOk()
             ->assertSee('Dosen telah meninjau berkas pendaftaran.');
     }
@@ -306,7 +356,7 @@ class PendaftaranStorageAndListTest extends TestCase
     {
         $pendaftaran = $this->createPendaftaran();
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/verifikasi-berkas', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/verifikasi-berkas', [
             'status' => 'ditolak',
             'alasan' => 'Format transkrip nilai belum memuat semester terbaru.',
         ]);
@@ -322,14 +372,14 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => true,
         ]);
 
-        $studentResponse = $this->get('/mahasiswa/status/'.$pendaftaran->id);
+        $studentResponse = $this->getAsMahasiswa('/mahasiswa/status/'.$pendaftaran->id);
         $studentResponse->assertOk()
             ->assertSee('Format transkrip nilai belum memuat semester terbaru.')
             ->assertSee('Kekurangan / Penolakan Berkas')
             ->assertSee('aria-label="Tahap gagal"', false)
             ->assertSee('aria-label="Tahap tidak dilanjutkan"', false);
 
-        $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/verifikasi-berkas', [
+        $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/verifikasi-berkas', [
             'status' => 'diverifikasi',
         ])->assertConflict();
     }
@@ -338,7 +388,7 @@ class PendaftaranStorageAndListTest extends TestCase
     {
         $pendaftaran = $this->createPendaftaran();
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/wawancara', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/wawancara', [
             'metode_wawancara' => 'langsung',
             'waktu_wawancara' => now()->addDay()->format('Y-m-d\TH:i'),
             'lokasi_wawancara' => 'Lab Komputer 2',
@@ -361,7 +411,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'berkas_diverifikasi' => true,
         ]);
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/wawancara', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/wawancara', [
             'metode_wawancara' => 'online',
             'waktu_wawancara' => now()->addDay()->format('Y-m-d\TH:i'),
             'lokasi_wawancara' => 'https://meet.example.com/applicant',
@@ -379,7 +429,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => false,
         ]);
 
-        $studentResponse = $this->get('/mahasiswa/status/'.$pendaftaran->id);
+        $studentResponse = $this->getAsMahasiswa('/mahasiswa/status/'.$pendaftaran->id);
         $studentResponse->assertOk()
             ->assertSee('Notifikasi Wawancara')
             ->assertSee('https://meet.example.com/applicant')
@@ -387,7 +437,7 @@ class PendaftaranStorageAndListTest extends TestCase
             ->assertSee('Daring')
             ->assertSee('aria-label="Notifikasi wawancara"', false);
 
-        $this->get('/dosen/pendaftar/'.$pendaftaran->id)
+        $this->getAsDosen('/dosen/pendaftar/'.$pendaftaran->id)
             ->assertOk()
             ->assertSee('Edit data wawancara')
             ->assertSee('x-show="editInterview"', false);
@@ -402,7 +452,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'waktu_wawancara' => now()->subHour(),
         ]);
 
-        $response = $this->from('/dosen/pendaftar/'.$pendaftaran->id)->post(
+        $response = $this->from('/dosen/pendaftar/'.$pendaftaran->id)->actingAs($this->dosen)->post(
             '/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara',
             ['hasil_wawancara' => 'gagal']
         );
@@ -425,7 +475,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'waktu_wawancara' => now()->addDay(),
         ]);
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
             'hasil_wawancara' => 'lulus',
         ]);
 
@@ -447,7 +497,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'waktu_wawancara' => now()->subHour(),
         ]);
 
-        $response = $this->post('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
+        $response = $this->postAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/hasil-wawancara', [
             'hasil_wawancara' => 'gagal',
             'catatan_hasil_wawancara' => 'Jawaban belum memenuhi kriteria teknis.',
         ]);
@@ -461,7 +511,7 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => true,
         ]);
 
-        $this->get('/mahasiswa/status/'.$pendaftaran->id)
+        $this->getAsMahasiswa('/mahasiswa/status/'.$pendaftaran->id)
             ->assertOk()
             ->assertSee('aria-label="Tahap gagal"', false)
             ->assertSee('aria-label="Tahap tidak dilanjutkan"', false);
@@ -469,10 +519,10 @@ class PendaftaranStorageAndListTest extends TestCase
 
     public function test_dosen_can_see_the_applicants_account_email(): void
     {
-        $user = User::factory()->create(['name' => 'Aldo Mahasiswa', 'email' => 'aldo@example.test']);
+        $user = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Aldo Mahasiswa', 'email' => 'aldo@example.test']);
         $pendaftaran = $this->createPendaftaran(['user_id' => $user->id]);
 
-        $this->get('/dosen/pendaftar/'.$pendaftaran->id)
+        $this->getAsDosen('/dosen/pendaftar/'.$pendaftaran->id)
             ->assertOk()
             ->assertSee('aldo@example.test')
             ->assertSee('mailto:aldo@example.test', false);
@@ -489,16 +539,16 @@ class PendaftaranStorageAndListTest extends TestCase
             'transkrip_path' => 'pendaftaran/transkrip/test-transkrip.pdf',
         ]);
 
-        $this->get('/dosen/pendaftar/'.$pendaftaran->id)
+        $this->getAsDosen('/dosen/pendaftar/'.$pendaftaran->id)
             ->assertOk()
             ->assertSee(route('dosen.pendaftar.berkas', ['pendaftaran' => $pendaftaran, 'jenis' => 'cv']))
             ->assertSee(route('dosen.pendaftar.berkas', ['pendaftaran' => $pendaftaran, 'jenis' => 'transkrip']));
 
-        $this->get('/dosen/pendaftar/'.$pendaftaran->id.'/berkas/cv')
+        $this->getAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/berkas/cv')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
 
-        $this->get('/dosen/pendaftar/'.$pendaftaran->id.'/berkas/transkrip?download=1')
+        $this->getAsDosen('/dosen/pendaftar/'.$pendaftaran->id.'/berkas/transkrip?download=1')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
     }
@@ -506,7 +556,7 @@ class PendaftaranStorageAndListTest extends TestCase
     private function createLowongan(array $attributes = []): Pengumuman
     {
         return Pengumuman::query()->create(array_merge([
-            'dosen_id' => 1,
+            'dosen_id' => $this->dosen->id,
             'mata_kuliah' => 'Algoritma Struktur Data',
             'kode' => '2403',
             'sks' => 3,
@@ -541,6 +591,31 @@ class PendaftaranStorageAndListTest extends TestCase
         ], $attributes));
     }
 
+    private function getAsDosen(string $uri): TestResponse
+    {
+        return $this->actingAs($this->dosen)->get($uri);
+    }
+
+    private function postAsDosen(string $uri, array $data = []): TestResponse
+    {
+        return $this->actingAs($this->dosen)->post($uri, $data);
+    }
+
+    private function patchAsDosen(string $uri, array $data = []): TestResponse
+    {
+        return $this->actingAs($this->dosen)->patch($uri, $data);
+    }
+
+    private function getAsMahasiswa(string $uri): TestResponse
+    {
+        return $this->actingAs($this->mahasiswa)->get($uri);
+    }
+
+    private function getJsonAsMahasiswa(string $uri): TestResponse
+    {
+        return $this->actingAs($this->mahasiswa)->getJson($uri);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
@@ -566,7 +641,7 @@ class PendaftaranStorageAndListTest extends TestCase
     {
         Storage::fake('public');
         $lowongan = $this->createLowongan();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'mahasiswa']);
 
         $pendaftaran = Pendaftaran::query()->create([
             'user_id' => $user->id,

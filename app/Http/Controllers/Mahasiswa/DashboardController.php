@@ -42,14 +42,8 @@ class DashboardController extends Controller
             ->values()
             ->all();
 
-        $userId = auth()->id() ?? 1;
-        $pendaftaranQuery = Pendaftaran::query();
-
-        if (auth()->check()) {
-            $pendaftaranQuery->where('user_id', $userId);
-        } elseif (session('mahasiswa.pendaftaran_id')) {
-            $pendaftaranQuery->whereKey(session('mahasiswa.pendaftaran_id'));
-        }
+        $userId = (int) auth()->id();
+        $pendaftaranQuery = Pendaftaran::query()->where('user_id', $userId);
 
         $statistik = [
             'pengumuman_aktif' => $lowonganTersedia->count(),

@@ -51,12 +51,9 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.mahasiswa', function ($view): void {
             $notifications = collect();
 
-            $pendaftaranQuery = Pendaftaran::query()->with('lowongan');
-            if (auth()->check()) {
-                $pendaftaranQuery->where('user_id', auth()->id());
-            } elseif (session('mahasiswa.pendaftaran_id')) {
-                $pendaftaranQuery->where('id', session('mahasiswa.pendaftaran_id'));
-            }
+            $pendaftaranQuery = Pendaftaran::query()
+                ->with('lowongan')
+                ->where('user_id', auth()->id());
 
             $pendaftarans = $pendaftaranQuery
                 ->latest('updated_at')
@@ -99,7 +96,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $reviewedTimesheets = Timesheet::query()
-                ->where('asisten_id', auth()->id() ?? 1)
+                ->where('asisten_id', auth()->id())
                 ->whereIn('status_approval', ['approved', 'rejected'])
                 ->latest('updated_at')
                 ->take(5)
@@ -146,6 +143,7 @@ class AppServiceProvider extends ServiceProvider
 
         $pendingApplicants = Pendaftaran::query()
             ->with('lowongan')
+            ->whereHas('lowongan', fn ($query) => $query->where('dosen_id', auth()->id()))
             ->where('status', 'menunggu')
             ->latest('updated_at')
             ->take($limit)
@@ -184,6 +182,7 @@ class AppServiceProvider extends ServiceProvider
 
         $pendingTimesheets = Timesheet::query()
             ->with('asisten')
+            ->whereHas('lowongan', fn ($query) => $query->where('dosen_id', auth()->id()))
             ->where('status_approval', 'pending')
             ->latest('updated_at')
             ->take($limit)

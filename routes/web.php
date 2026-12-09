@@ -12,6 +12,7 @@ use App\Http\Controllers\Mahasiswa\PendaftaranController as MahasiswaPendaftaran
 use App\Http\Controllers\Mahasiswa\StatusController as MahasiswaStatus;
 use App\Http\Controllers\Mahasiswa\TimesheetController as MahasiswaTimesheet;
 use App\Http\Controllers\ProfileController;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,7 +21,13 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::redirect('/', '/login')->name('home');
+Route::get('/', function (): RedirectResponse {
+    $user = auth()->user();
+
+    return $user
+        ? redirect()->route($user->portalHomeRoute())
+        : redirect()->route('login');
+})->name('home');
 
 Route::get('/dashboard', function () {
     $user = auth()->user();
@@ -50,7 +57,7 @@ require __DIR__.'/auth.php';
 | Route Mahasiswa
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
 
     Route::get('/dashboard', [MahasiswaDashboard::class, 'index'])
         ->name('dashboard');
@@ -121,7 +128,7 @@ Route::middleware('auth')->prefix('mahasiswa')->name('mahasiswa.')->group(functi
 | Route Dosen
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->prefix('dosen')->name('dosen.')->group(function () {
+Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->group(function () {
 
     Route::get('/dashboard', [DosenDashboard::class, 'index'])
         ->name('dashboard');

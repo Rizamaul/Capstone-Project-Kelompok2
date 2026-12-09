@@ -18,6 +18,7 @@ class LowonganController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $lowongans = Pengumuman::query()
+            ->where('dosen_id', auth()->id())
             ->withCount([
                 'pendaftarans',
                 'pendaftarans as accepted_count' => fn ($query) => $query
@@ -52,15 +53,14 @@ class LowonganController extends Controller
 
     public function show(Request $request, int $id): JsonResponse|View
     {
-        $lowongan = Pengumuman::query()
+        $lowongan = $this->ownedLowongan($id)
             ->with('dosen')
             ->withCount([
                 'pendaftarans',
                 'pendaftarans as accepted_count' => fn ($query) => $query
                     ->where('status_seleksi', 'disetujui')
                     ->where('is_published', true),
-            ])
-            ->findOrFail($id);
+            ]);
         $data = $this->present($lowongan);
 
         if ($request->expectsJson()) {
@@ -72,7 +72,7 @@ class LowonganController extends Controller
 
     public function edit(Request $request, int $id): JsonResponse|View
     {
-        $lowongan = Pengumuman::findOrFail($id);
+        $lowongan = $this->ownedLowongan($id);
         $data = $this->present($lowongan);
 
         if ($request->expectsJson()) {
@@ -87,7 +87,7 @@ class LowonganController extends Controller
         $validated = $request->validate($this->rules());
 
         $lowongan = Pengumuman::create([
-            'dosen_id' => auth()->id() ?? 1,
+            'dosen_id' => auth()->id(),
             'status_aktif' => true,
         ] + $this->attributes($validated));
 
@@ -104,7 +104,7 @@ class LowonganController extends Controller
 
     public function update(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        $lowongan = Pengumuman::findOrFail($id);
+        $lowongan = $this->ownedLowongan($id);
         $validated = $request->validate($this->rules(partial: true));
 
         $lowongan->update($this->attributes($validated));
@@ -123,7 +123,7 @@ class LowonganController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        $lowongan = Pengumuman::findOrFail($id);
+        $lowongan = $this->ownedLowongan($id);
 
         if ($lowongan->pendaftarans()->exists()) {
             abort(409, 'Lowongan yang sudah memiliki pendaftar tidak dapat dihapus.');
@@ -144,7 +144,7 @@ class LowonganController extends Controller
 
     public function toggleStatus(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        $lowongan = Pengumuman::findOrFail($id);
+        $lowongan = $this->ownedLowongan($id);
         $validated = $request->validate([
             'status' => ['sometimes', 'required', Rule::in(['aktif', 'tutup'])],
         ]);
@@ -286,5 +286,12 @@ class LowonganController extends Controller
         $documents = json_decode((string) $lowongan->berkas_diminta, true);
 
         return is_array($documents) ? $documents : ['CV', 'Transkrip nilai'];
+    }
+
+    private function ownedLowongan(int $id): Pengumuman
+    {
+        return Pengumuman::query()
+            ->where('dosen_id', auth()->id())
+            ->findOrFail($id);
     }
 }

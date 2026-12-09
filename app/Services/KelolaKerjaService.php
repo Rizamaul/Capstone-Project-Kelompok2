@@ -70,20 +70,8 @@ class KelolaKerjaService
     {
         $query = Pendaftaran::query()
             ->with('lowongan')
+            ->where('user_id', auth()->id())
             ->where('status', 'disetujui');
-
-        if (auth()->check()) {
-            $query->where('user_id', auth()->id());
-        } else {
-            $sessionIds = array_values(array_unique(array_filter([
-                ...((array) session('mahasiswa.pendaftaran_ids', [])),
-                session('mahasiswa.pendaftaran_id'),
-            ])));
-
-            if ($sessionIds !== []) {
-                $query->whereIn('id', $sessionIds);
-            }
-        }
 
         return $query->get();
     }
@@ -146,13 +134,13 @@ class KelolaKerjaService
     ): ?string {
         $quota = $this->quotaSummary($asistenId, $tanggal, $ignoreTimesheetId);
 
-        if ($quota['weekly_used'] + $hours > self::WEEKLY_LIMIT_HOURS + 0.001) {
+        if (self::WEEKLY_LIMIT_HOURS + 0.001 < $quota['weekly_used'] + $hours) {
             return 'Total jam minggu ini akan menjadi '
                 .number_format($quota['weekly_used'] + $hours, 1, ',', '.')
                 .' jam, melebihi batas maksimal 10 jam per minggu.';
         }
 
-        if ($quota['monthly_used'] + $hours > self::MONTHLY_LIMIT_HOURS + 0.001) {
+        if (self::MONTHLY_LIMIT_HOURS + 0.001 < $quota['monthly_used'] + $hours) {
             return 'Total jam bulan ini akan menjadi '
                 .number_format($quota['monthly_used'] + $hours, 1, ',', '.')
                 .' jam, melebihi batas maksimal 40 jam per bulan.';

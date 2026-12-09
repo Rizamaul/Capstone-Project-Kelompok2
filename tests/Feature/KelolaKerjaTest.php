@@ -13,16 +13,19 @@ use Tests\TestCase;
 
 class KelolaKerjaTest extends TestCase
 {
+    private User $dosen;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create(['role' => 'dosen']));
+        $this->dosen = User::factory()->create(['role' => 'dosen']);
+        $this->actingAs($this->dosen);
     }
 
     public function test_dosen_and_mahasiswa_kelola_kerja_index_shows_courses_and_unpaid_honor(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'mahasiswa']);
         $course = $this->createCourse(['honor' => 45000]);
         $pendaftaran = $this->approveAssistant($course, $user);
 
@@ -58,7 +61,7 @@ class KelolaKerjaTest extends TestCase
 
     public function test_mahasiswa_can_submit_timesheet_inside_course_and_enforces_weekly_monthly_and_overlap_rules(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'mahasiswa']);
         $course = $this->createCourse(['honor' => 40000]);
         $this->approveAssistant($course, $user);
 
@@ -110,8 +113,8 @@ class KelolaKerjaTest extends TestCase
     {
         Storage::fake('local');
 
-        $dosen = User::factory()->create();
-        $asisten = User::factory()->create();
+        $dosen = User::factory()->create(['role' => 'dosen']);
+        $asisten = User::factory()->create(['role' => 'mahasiswa']);
         $course = $this->createCourse(['dosen_id' => $dosen->id, 'honor' => 50000]);
         $pendaftaran = $this->approveAssistant($course, $asisten);
 
@@ -222,7 +225,7 @@ class KelolaKerjaTest extends TestCase
             ->get('/mahasiswa/pembayaran/'.$pembayaran->id.'/bukti')
             ->assertOk();
 
-        $otherUser = User::factory()->create();
+        $otherUser = User::factory()->create(['role' => 'mahasiswa']);
         $this->actingAs($otherUser)
             ->get('/mahasiswa/pembayaran/'.$pembayaran->id.'/bukti')
             ->assertForbidden();
@@ -230,7 +233,7 @@ class KelolaKerjaTest extends TestCase
 
     public function test_non_assistant_is_forbidden_from_course_kelola_kerja(): void
     {
-        $otherStudent = User::factory()->create();
+        $otherStudent = User::factory()->create(['role' => 'mahasiswa']);
         $course = $this->createCourse();
 
         $this->actingAs($otherStudent)
@@ -238,9 +241,27 @@ class KelolaKerjaTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_dosen_kelola_kerja_only_shows_and_manages_owned_courses(): void
+    {
+        $ownedCourse = $this->createCourse(['mata_kuliah' => 'Kelas Milik Saya']);
+        $otherDosen = User::factory()->create(['role' => 'dosen']);
+        $otherCourse = $this->createCourse([
+            'dosen_id' => $otherDosen->id,
+            'mata_kuliah' => 'Kelas Milik Dosen Lain',
+        ]);
+
+        $this->get('/dosen/kelola-kerja')
+            ->assertOk()
+            ->assertSee($ownedCourse->mata_kuliah)
+            ->assertDontSee($otherCourse->mata_kuliah);
+
+        $this->get('/dosen/kelola-kerja/'.$otherCourse->id)->assertNotFound();
+        $this->patch('/dosen/kelola-kerja/'.$otherCourse->id.'/approve-pending')->assertNotFound();
+    }
+
     public function test_dosen_timesheet_search_and_semester_filter_work_cleanly(): void
     {
-        $user = User::factory()->create(['name' => 'Siti Asisten']);
+        $user = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Siti Asisten']);
         $courseA = $this->createCourse(['mata_kuliah' => 'Basis Data', 'kode' => 'BD201', 'semester' => 'Ganjil 2026', 'honor' => 42000]);
         $courseB = $this->createCourse(['mata_kuliah' => 'Sistem Operasi', 'kode' => 'SO202', 'semester' => 'Genap 2025', 'honor' => 35000]);
 
@@ -277,7 +298,7 @@ class KelolaKerjaTest extends TestCase
     private function createCourse(array $overrides = []): Pengumuman
     {
         return Pengumuman::query()->create(array_merge([
-            'dosen_id' => 1,
+            'dosen_id' => $this->dosen->id,
             'mata_kuliah' => 'Algoritma Struktur Data',
             'kode' => '2403',
             'sks' => 3,

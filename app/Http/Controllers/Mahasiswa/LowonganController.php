@@ -40,26 +40,11 @@ class LowonganController extends Controller
 
         $pendaftaranSaya = null;
 
-        if (auth()->check()) {
-            $pendaftaranSaya = Pendaftaran::query()
-                ->where('lowongan_id', $lowongan->id)
-                ->where('user_id', auth()->id())
-                ->latest('id')
-                ->first();
-        } else {
-            $sessionIds = array_values(array_unique(array_filter([
-                ...((array) session('mahasiswa.pendaftaran_ids', [])),
-                session('mahasiswa.pendaftaran_id'),
-            ])));
-
-            if ($sessionIds !== []) {
-                $pendaftaranSaya = Pendaftaran::query()
-                    ->where('lowongan_id', $lowongan->id)
-                    ->whereIn('id', $sessionIds)
-                    ->latest('id')
-                    ->first();
-            }
-        }
+        $pendaftaranSaya = Pendaftaran::query()
+            ->where('lowongan_id', $lowongan->id)
+            ->where('user_id', auth()->id())
+            ->latest('id')
+            ->first();
 
         return view('mahasiswa.detail-lowongan', [
             'lowongan' => $this->present($lowongan),

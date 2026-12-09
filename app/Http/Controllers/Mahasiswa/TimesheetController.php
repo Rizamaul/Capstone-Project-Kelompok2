@@ -19,7 +19,7 @@ class TimesheetController extends Controller
 
     public function index(): View
     {
-        $userId = auth()->id() ?? 1;
+        $userId = (int) auth()->id();
         $courseMetaMap = $this->courseMetaMap();
 
         $entries = Timesheet::query()
@@ -79,7 +79,7 @@ class TimesheetController extends Controller
 
     public function show(Timesheet $timesheet): View
     {
-        abort_if(auth()->check() && (int) $timesheet->asisten_id !== (int) auth()->id(), 403, 'Anda tidak berhak melihat timesheet ini.');
+        abort_if((int) $timesheet->asisten_id !== (int) auth()->id(), 404, 'Timesheet tidak ditemukan.');
 
         $rawCourse = $timesheet->mata_kuliah ?? 'Algoritma & Struktur Data';
         $parts = explode(' · ', $rawCourse, 2);
@@ -98,7 +98,7 @@ class TimesheetController extends Controller
 
     public function edit(Timesheet $timesheet): View
     {
-        abort_if(auth()->check() && (int) $timesheet->asisten_id !== (int) auth()->id(), 403, 'Anda tidak berhak mengubah timesheet ini.');
+        abort_if((int) $timesheet->asisten_id !== (int) auth()->id(), 404, 'Timesheet tidak ditemukan.');
         abort_if($timesheet->status_approval === 'approved', 403, 'Timesheet yang sudah disetujui tidak dapat diubah lagi.');
 
         $rawCourse = $timesheet->mata_kuliah ?? 'Algoritma & Struktur Data';
@@ -117,7 +117,7 @@ class TimesheetController extends Controller
 
     public function update(Request $request, Timesheet $timesheet): RedirectResponse
     {
-        abort_if(auth()->check() && (int) $timesheet->asisten_id !== (int) auth()->id(), 403, 'Anda tidak berhak mengubah timesheet ini.');
+        abort_if((int) $timesheet->asisten_id !== (int) auth()->id(), 404, 'Timesheet tidak ditemukan.');
         abort_if($timesheet->status_approval === 'approved', 403, 'Timesheet yang sudah disetujui tidak dapat diubah lagi.');
 
         $matakuliahAktif = $this->activeCourses();
@@ -132,7 +132,7 @@ class TimesheetController extends Controller
             'deskripsi' => ['required', 'string', 'max:1000'],
         ]);
 
-        $userId = auth()->id() ?? $timesheet->asisten_id ?? 1;
+        $userId = (int) auth()->id();
         $hours = (float) $validated['jam'];
 
         $quotaError = $this->service->validateSubmission(
@@ -192,7 +192,7 @@ class TimesheetController extends Controller
             'deskripsi' => ['required', 'string', 'max:1000'],
         ]);
 
-        $userId = auth()->id() ?? 1;
+        $userId = (int) auth()->id();
         $hours = (float) $validated['jam'];
 
         $quotaError = $this->service->validateSubmission(

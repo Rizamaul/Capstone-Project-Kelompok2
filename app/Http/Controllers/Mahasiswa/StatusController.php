@@ -14,14 +14,7 @@ class StatusController extends Controller
         $q = trim((string) $request->query('q', ''));
         $query = Pendaftaran::query()->with('lowongan');
 
-        if (auth()->check()) {
-            $query->where('user_id', auth()->id());
-        } else {
-            $sessionId = session('mahasiswa.pendaftaran_id', 0);
-            if ($sessionId) {
-                $query->where('id', $sessionId);
-            }
-        }
+        $query->where('user_id', auth()->id());
 
         if ($q !== '') {
             $query->where(function ($sub) use ($q): void {
@@ -41,7 +34,10 @@ class StatusController extends Controller
 
     public function show(int $id): View
     {
-        $record = Pendaftaran::query()->with('lowongan')->findOrFail($id);
+        $record = Pendaftaran::query()
+            ->with('lowongan')
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
 
         $status = $record->status;
         $statusText = match ($status) {
@@ -52,11 +48,11 @@ class StatusController extends Controller
                 : 'Menunggu keputusan dosen',
         };
         $isReviewed = $record->is_published;
-        
+
         $statusBerkas = $record->status_berkas ?? ($record->berkas_diverifikasi ? 'diverifikasi' : 'menunggu');
         $isVerified = $statusBerkas === 'diverifikasi' || $record->berkas_diverifikasi;
         $isRejectedBerkas = ($statusBerkas === 'ditolak');
-        $hasInterview = !empty($record->jadwal_wawancara);
+        $hasInterview = ! empty($record->jadwal_wawancara);
         $interviewFailed = $record->hasil_wawancara === 'gagal';
         $finalDecisionRejected = $isReviewed && $status === 'ditolak' && ! $isRejectedBerkas && ! $interviewFailed;
 

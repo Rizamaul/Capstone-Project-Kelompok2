@@ -22,6 +22,7 @@ class PendaftaranController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $pendaftarans = Pendaftaran::query()
+            ->whereHas('lowongan', fn ($query) => $query->where('dosen_id', auth()->id()))
             ->with(['lowongan', 'mahasiswa'])
             ->when($q !== '', function ($query) use ($q): void {
                 $query->where(function ($subQuery) use ($q): void {
@@ -44,6 +45,7 @@ class PendaftaranController extends Controller
 
     public function show(Pendaftaran $pendaftaran): View
     {
+        $pendaftaran = $this->ownedPendaftaran($pendaftaran->id);
         $pendaftaran->load(['lowongan', 'mahasiswa']);
 
         return view('dosen.pendaftaran.show', compact('pendaftaran'));
@@ -51,6 +53,7 @@ class PendaftaranController extends Controller
 
     public function showBerkas(Request $request, Pendaftaran $pendaftaran, string $jenis): StreamedResponse
     {
+        $this->ownedPendaftaran($pendaftaran->id);
         $filePath = $jenis === 'cv' ? $pendaftaran->cv_path : $pendaftaran->transkrip_path;
 
         abort_if(! $filePath || ! Storage::disk('public')->exists($filePath), 404, 'Berkas PDF tidak ditemukan.');
@@ -67,6 +70,7 @@ class PendaftaranController extends Controller
 
     public function verifikasiBerkas(Request $request, Pendaftaran $pendaftaran): JsonResponse|RedirectResponse
     {
+        $this->ownedPendaftaran($pendaftaran->id);
         $validated = $request->validate([
             'status' => ['required', 'in:diverifikasi,ditolak'],
             'alasan' => ['nullable', 'required_if:status,ditolak', 'string', 'max:1000'],
@@ -77,9 +81,7 @@ class PendaftaranController extends Controller
             : 'Status berkas pendaftaran berhasil diverifikasi.';
 
         $pendaftaran = DB::transaction(function () use ($pendaftaran, $validated): Pendaftaran {
-            $currentPendaftaran = Pendaftaran::query()
-                ->lockForUpdate()
-                ->findOrFail($pendaftaran->id);
+            $currentPendaftaran = $this->ownedPendaftaran($pendaftaran->id, lock: true);
 
             $this->ensureApplicationIsOpen($currentPendaftaran);
 
@@ -123,6 +125,7 @@ class PendaftaranController extends Controller
 
     public function aturWawancara(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
+        $this->ownedPendaftaran($pendaftaran->id);
         $validated = $request->validate([
             'metode_wawancara' => ['required', Rule::in(['langsung', 'online'])],
             'waktu_wawancara' => ['required', 'date', 'after:now'],
@@ -136,9 +139,7 @@ class PendaftaranController extends Controller
         ]);
 
         DB::transaction(function () use ($pendaftaran, $validated): void {
-            $currentPendaftaran = Pendaftaran::query()
-                ->lockForUpdate()
-                ->findOrFail($pendaftaran->id);
+            $currentPendaftaran = $this->ownedPendaftaran($pendaftaran->id, lock: true);
 
             $this->ensureApplicationIsOpen($currentPendaftaran);
 
@@ -168,15 +169,14 @@ class PendaftaranController extends Controller
 
     public function simpanHasilWawancara(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
+        $this->ownedPendaftaran($pendaftaran->id);
         $validated = $request->validate([
             'hasil_wawancara' => ['required', Rule::in(['lulus', 'gagal'])],
             'catatan_hasil_wawancara' => ['nullable', 'required_if:hasil_wawancara,gagal', 'string', 'min:10', 'max:2000'],
         ]);
 
         DB::transaction(function () use ($pendaftaran, $validated): void {
-            $currentPendaftaran = Pendaftaran::query()
-                ->lockForUpdate()
-                ->findOrFail($pendaftaran->id);
+            $currentPendaftaran = $this->ownedPendaftaran($pendaftaran->id, lock: true);
 
             $this->ensureApplicationIsOpen($currentPendaftaran);
             abort_unless(
@@ -209,15 +209,14 @@ class PendaftaranController extends Controller
 
     public function simpanKeputusanAkhir(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
+        $this->ownedPendaftaran($pendaftaran->id);
         $validated = $request->validate([
             'status_seleksi' => ['required', Rule::in(['disetujui', 'ditolak'])],
             'catatan_dosen' => ['nullable', 'required_if:status_seleksi,ditolak', 'string', 'min:10', 'max:2000'],
         ]);
 
         DB::transaction(function () use ($pendaftaran, $validated): void {
-            $currentPendaftaran = Pendaftaran::query()
-                ->lockForUpdate()
-                ->findOrFail($pendaftaran->id);
+            $currentPendaftaran = $this->ownedPendaftaran($pendaftaran->id, lock: true);
 
             $this->ensureApplicationIsOpen($currentPendaftaran);
             abort_unless($currentPendaftaran->hasil_wawancara === 'lulus', 409, 'Wawancara harus dinyatakan lulus sebelum keputusan akhir.');
@@ -252,5 +251,18 @@ class PendaftaranController extends Controller
             409,
             'Pendaftaran ini sudah ditinjau dan tidak dapat diubah.'
         );
+    }
+
+    private function ownedPendaftaran(int $id, bool $lock = false): Pendaftaran
+    {
+        $query = Pendaftaran::query()
+            ->whereHas('lowongan', fn ($lowonganQuery) => $lowonganQuery
+                ->where('dosen_id', auth()->id()));
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->findOrFail($id);
     }
 }

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\PembayaranHonor;
 use App\Models\Pengumuman;
 use App\Models\Timesheet;
-use App\Models\User;
 use App\Services\KelolaKerjaService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +20,7 @@ class KelolaKerjaController extends Controller
 
     public function index(Request $request): View
     {
-        $userId = auth()->id() ?? 1;
+        $userId = (int) auth()->id();
         $q = trim((string) $request->query('q', ''));
         $registrations = $this->service->approvedRegistrationsForCurrentUser();
 
@@ -61,7 +60,7 @@ class KelolaKerjaController extends Controller
 
     public function show(Request $request, Pengumuman $lowongan): View
     {
-        $userId = auth()->id() ?? 1;
+        $userId = (int) auth()->id();
         $tab = $request->query('tab') === 'honor' ? 'honor' : 'timesheet';
         $q = trim((string) $request->query('q', ''));
         $registration = $this->service->approvedRegistrationForCourse($lowongan);
@@ -100,9 +99,7 @@ class KelolaKerjaController extends Controller
             ->get();
 
         $isAsistenKursus = $registration !== null;
-        $mahasiswaUser = auth()->user()
-            ?? User::query()->where('role', 'mahasiswa')->first()
-            ?? User::query()->find($userId);
+        $mahasiswaUser = auth()->user();
 
         return view('mahasiswa.kelola-kerja.show', compact(
             'lowongan',
@@ -120,7 +117,7 @@ class KelolaKerjaController extends Controller
 
     public function storeTimesheet(Request $request, Pengumuman $lowongan): RedirectResponse
     {
-        $userId = auth()->id() ?? 1;
+        $userId = (int) auth()->id();
         $registration = $this->service->approvedRegistrationForCourse($lowongan);
 
         if (! $registration) {
@@ -183,7 +180,7 @@ class KelolaKerjaController extends Controller
 
     public function showBukti(Request $request, PembayaranHonor $pembayaran): StreamedResponse
     {
-        $userId = auth()->id() ?? 1;
+        $userId = (int) auth()->id();
         abort_unless((int) $pembayaran->asisten_id === (int) $userId, 403, 'Anda tidak berhak mengakses bukti pembayaran ini.');
         abort_if(! $pembayaran->transkrip_path || ! Storage::disk('local')->exists($pembayaran->transkrip_path), 404, 'Berkas bukti pembayaran tidak ditemukan.');
 

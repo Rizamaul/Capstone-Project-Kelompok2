@@ -13,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
@@ -29,6 +28,7 @@ class KelolaKerjaController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $courses = Pengumuman::query()
+            ->where('dosen_id', auth()->id())
             ->when($q !== '', function ($query) use ($q): void {
                 $query->where(function ($sub) use ($q): void {
                     $sub->where('mata_kuliah', 'like', "%{$q}%")
@@ -60,6 +60,7 @@ class KelolaKerjaController extends Controller
 
     public function show(Request $request, Pengumuman $lowongan): View
     {
+        $this->ensureOwnedCourse($lowongan);
         $tab = $request->query('tab') === 'honor' ? 'honor' : 'timesheet';
         $statusFilter = $request->query('status', '');
         $q = trim((string) $request->query('q', ''));
@@ -157,6 +158,7 @@ class KelolaKerjaController extends Controller
 
     public function approvePending(Pengumuman $lowongan): RedirectResponse
     {
+        $this->ensureOwnedCourse($lowongan);
         $tarif = $this->service->effectiveHourlyRate($lowongan);
         $updated = 0;
 
@@ -185,6 +187,7 @@ class KelolaKerjaController extends Controller
 
     public function storePembayaran(Request $request, Pengumuman $lowongan): RedirectResponse
     {
+        $this->ensureOwnedCourse($lowongan);
         $validated = $request->validate([
             'asisten_id' => ['required', 'integer'],
             'timesheet_ids' => ['required', 'array', 'min:1'],
@@ -279,6 +282,11 @@ class KelolaKerjaController extends Controller
 
     public function showBukti(Request $request, PembayaranHonor $pembayaran): StreamedResponse
     {
+        abort_unless(
+            $pembayaran->lowongan()->where('dosen_id', auth()->id())->exists(),
+            404,
+            'Bukti pembayaran tidak ditemukan.'
+        );
         abort_if(! $pembayaran->transkrip_path || ! Storage::disk('local')->exists($pembayaran->transkrip_path), 404, 'Berkas bukti pembayaran tidak ditemukan.');
 
         $filename = basename($pembayaran->transkrip_path);
@@ -288,5 +296,10 @@ class KelolaKerjaController extends Controller
         }
 
         return Storage::disk('local')->response($pembayaran->transkrip_path, $filename);
+    }
+
+    private function ensureOwnedCourse(Pengumuman $lowongan): void
+    {
+        abort_unless((int) $lowongan->dosen_id === (int) auth()->id(), 404, 'Lowongan tidak ditemukan.');
     }
 }

@@ -9,11 +9,14 @@ use Tests\TestCase;
 
 class DosenLowonganControllerTest extends TestCase
 {
+    private User $dosen;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create(['role' => 'dosen']));
+        $this->dosen = User::factory()->create(['role' => 'dosen']);
+        $this->actingAs($this->dosen);
     }
 
     public function test_dosen_lowongan_index_returns_announcements(): void
@@ -68,7 +71,41 @@ class DosenLowonganControllerTest extends TestCase
             'kode' => '2404',
             'honor' => 45000,
             'status_aktif' => true,
+            'dosen_id' => $this->dosen->id,
         ]);
+    }
+
+    public function test_dosen_cannot_view_or_change_another_dosens_lowongan(): void
+    {
+        $lowongan = $this->createLowongan();
+        $otherDosen = User::factory()->create(['role' => 'dosen']);
+
+        $this->actingAs($otherDosen)
+            ->get('/dosen/lowongan/'.$lowongan->id)
+            ->assertNotFound();
+
+        $this->actingAs($otherDosen)
+            ->put('/dosen/lowongan/'.$lowongan->id, ['nama' => 'Hijacked'])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('pengumuman', [
+            'id' => $lowongan->id,
+            'mata_kuliah' => 'Algoritma Struktur Data',
+            'dosen_id' => $this->dosen->id,
+        ]);
+    }
+
+    public function test_dosen_lowongan_index_only_lists_their_own_records(): void
+    {
+        $owned = $this->createLowongan();
+        $otherDosen = User::factory()->create(['role' => 'dosen']);
+        $other = $this->createLowongan(['dosen_id' => $otherDosen->id, 'kode' => 'OTHER']);
+
+        $response = $this->getJson('/dosen/lowongan');
+
+        $response->assertOk()
+            ->assertJsonFragment(['id' => $owned->id])
+            ->assertJsonMissing(['id' => $other->id]);
     }
 
     public function test_dosen_can_update_a_lowongan_and_clear_requested_documents(): void
@@ -133,10 +170,10 @@ class DosenLowonganControllerTest extends TestCase
         ]);
     }
 
-    private function createLowongan(): Pengumuman
+    private function createLowongan(array $overrides = []): Pengumuman
     {
-        return Pengumuman::query()->create([
-            'dosen_id' => 1,
+        return Pengumuman::query()->create(array_merge([
+            'dosen_id' => $this->dosen->id,
             'mata_kuliah' => 'Algoritma Struktur Data',
             'kode' => '2403',
             'sks' => 3,
@@ -146,6 +183,6 @@ class DosenLowonganControllerTest extends TestCase
             'berkas_diminta' => json_encode(['CV', 'Transkrip nilai']),
             'tenggat' => now()->addWeek(),
             'status_aktif' => true,
-        ]);
+        ], $overrides));
     }
 }

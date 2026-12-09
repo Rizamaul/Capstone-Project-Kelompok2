@@ -24,6 +24,24 @@ class ExampleTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    public function test_authenticated_home_redirects_to_the_users_role_dashboard(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+        $this->actingAs($mahasiswa)->get('/')->assertRedirect(route('mahasiswa.dashboard'));
+
+        $dosen = User::factory()->create(['role' => 'dosen']);
+        $this->actingAs($dosen)->get('/')->assertRedirect(route('dosen.dashboard'));
+    }
+
+    public function test_users_cannot_open_the_other_role_portal(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+        $this->actingAs($mahasiswa)->get('/dosen/dashboard')->assertForbidden();
+
+        $dosen = User::factory()->create(['role' => 'dosen']);
+        $this->actingAs($dosen)->get('/mahasiswa/dashboard')->assertForbidden();
+    }
+
     public function test_role_notifications_popover_renders_for_dosen_and_mahasiswa(): void
     {
         $dosen = User::factory()->create(['role' => 'dosen']);

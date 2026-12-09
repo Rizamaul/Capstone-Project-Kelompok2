@@ -10,11 +10,17 @@ use Tests\TestCase;
 
 class TimesheetWorkflowTest extends TestCase
 {
+    private User $dosen;
+
+    private User $mahasiswa;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create(['role' => 'mahasiswa']));
+        $this->dosen = User::factory()->create(['role' => 'dosen']);
+        $this->mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+        $this->actingAs($this->mahasiswa);
     }
 
     public function test_mahasiswa_can_submit_timesheet(): void
@@ -32,7 +38,7 @@ class TimesheetWorkflowTest extends TestCase
         $response->assertRedirect('/mahasiswa/timesheet');
 
         $this->assertDatabaseHas('timesheet', [
-            'asisten_id' => 1,
+            'asisten_id' => $this->mahasiswa->id,
             'mata_kuliah' => $lowongan->kode.' · '.$lowongan->mata_kuliah,
             'aktivitas' => 'Mendampingi praktikum',
             'jumlah_jam' => 3.5,
@@ -43,7 +49,8 @@ class TimesheetWorkflowTest extends TestCase
     public function test_dosen_can_view_timesheet_detail(): void
     {
         $timesheet = Timesheet::query()->create([
-            'asisten_id' => 7,
+            'asisten_id' => $this->mahasiswa->id,
+            'lowongan_id' => $this->createActiveLowongan()->id,
             'tanggal' => now()->subDay()->toDateString(),
             'jumlah_jam' => 4.5,
             'mata_kuliah' => '2403 · Algoritma Struktur Data',
@@ -53,7 +60,7 @@ class TimesheetWorkflowTest extends TestCase
             'catatan_revisi' => null,
         ]);
 
-        $response = $this->get('/dosen/timesheet/'.$timesheet->id);
+        $response = $this->actingAs($this->dosen)->get('/dosen/timesheet/'.$timesheet->id);
 
         $response->assertOk();
         $response->assertSee('Detail Timesheet')
@@ -96,7 +103,7 @@ class TimesheetWorkflowTest extends TestCase
     {
         $timesheet = $this->createPendingTimesheet();
 
-        $response = $this->get('/dosen/timesheet');
+        $response = $this->actingAs($this->dosen)->get('/dosen/timesheet');
 
         $response->assertOk()
             ->assertSee('Review Timesheet')
@@ -108,7 +115,7 @@ class TimesheetWorkflowTest extends TestCase
     {
         $timesheet = $this->createPendingTimesheet();
 
-        $response = $this->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
+        $response = $this->actingAs($this->dosen)->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
             'status' => 'approved',
         ]);
 
@@ -124,7 +131,7 @@ class TimesheetWorkflowTest extends TestCase
     {
         $timesheet = $this->createPendingTimesheet();
 
-        $response = $this->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
+        $response = $this->actingAs($this->dosen)->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
             'status' => 'rejected',
         ]);
 
@@ -139,7 +146,7 @@ class TimesheetWorkflowTest extends TestCase
     {
         $timesheet = $this->createPendingTimesheet();
 
-        $response = $this->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
+        $response = $this->actingAs($this->dosen)->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
             'status' => 'rejected',
             'catatan_revisi' => 'Mohon lengkapi rincian aktivitas.',
         ]);
@@ -169,9 +176,9 @@ class TimesheetWorkflowTest extends TestCase
     public function test_dosen_cannot_review_a_timesheet_twice(): void
     {
         $timesheet = $this->createPendingTimesheet();
-        $this->patch('/dosen/timesheet/'.$timesheet->id.'/status', ['status' => 'approved']);
+        $this->actingAs($this->dosen)->patch('/dosen/timesheet/'.$timesheet->id.'/status', ['status' => 'approved']);
 
-        $response = $this->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
+        $response = $this->actingAs($this->dosen)->patch('/dosen/timesheet/'.$timesheet->id.'/status', [
             'status' => 'rejected',
             'catatan_revisi' => 'Sudah ditinjau.',
         ]);
@@ -189,7 +196,7 @@ class TimesheetWorkflowTest extends TestCase
         $first = $this->createPendingTimesheet();
         $second = $this->createPendingTimesheet();
 
-        $response = $this->from('/dosen/timesheet')->patch('/dosen/timesheet/approve-pending');
+        $response = $this->actingAs($this->dosen)->from('/dosen/timesheet')->patch('/dosen/timesheet/approve-pending');
 
         $response->assertRedirect('/dosen/timesheet');
         $this->assertDatabaseHas('timesheet', [
@@ -251,7 +258,7 @@ class TimesheetWorkflowTest extends TestCase
         $approved = $this->createPendingTimesheet();
         $approved->update(['status_approval' => 'approved']);
 
-        $response = $this->get('/dosen/timesheet/export/pdf?status=approved');
+        $response = $this->actingAs($this->dosen)->get('/dosen/timesheet/export/pdf?status=approved');
 
         $response->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
@@ -284,6 +291,35 @@ class TimesheetWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_dosen_cannot_view_or_review_another_dosens_timesheet(): void
+    {
+        $otherDosen = User::factory()->create(['role' => 'dosen']);
+        $lowongan = $this->createActiveLowongan(['dosen_id' => $otherDosen->id]);
+        $timesheet = Timesheet::query()->create([
+            'asisten_id' => $this->mahasiswa->id,
+            'lowongan_id' => $lowongan->id,
+            'tanggal' => now()->subDay()->toDateString(),
+            'jumlah_jam' => 2.5,
+            'mata_kuliah' => $lowongan->kode.' · '.$lowongan->mata_kuliah,
+            'aktivitas' => 'Milik dosen lain',
+            'uraian_pekerjaan' => 'Data private milik dosen lain.',
+            'status_approval' => 'pending',
+        ]);
+
+        $this->actingAs($this->dosen)
+            ->get('/dosen/timesheet/'.$timesheet->id)
+            ->assertNotFound();
+
+        $this->actingAs($this->dosen)
+            ->patch('/dosen/timesheet/'.$timesheet->id.'/status', ['status' => 'approved'])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('timesheet', [
+            'id' => $timesheet->id,
+            'status_approval' => 'pending',
+        ]);
+    }
+
     private function createApprovedAssistantLowongan(): Pengumuman
     {
         $lowongan = $this->createActiveLowongan();
@@ -301,10 +337,10 @@ class TimesheetWorkflowTest extends TestCase
         return $lowongan;
     }
 
-    private function createActiveLowongan(): Pengumuman
+    private function createActiveLowongan(array $attributes = []): Pengumuman
     {
-        return Pengumuman::query()->create([
-            'dosen_id' => 1,
+        return Pengumuman::query()->create(array_merge([
+            'dosen_id' => $this->dosen->id,
             'mata_kuliah' => 'Algoritma Struktur Data',
             'kode' => '2403',
             'kuota' => 2,
@@ -312,13 +348,14 @@ class TimesheetWorkflowTest extends TestCase
             'berkas_diminta' => json_encode(['CV', 'Transkrip nilai']),
             'tenggat' => now()->addWeek(),
             'status_aktif' => true,
-        ]);
+        ], $attributes));
     }
 
     private function createPendingTimesheet(): Timesheet
     {
         return Timesheet::query()->create([
-            'asisten_id' => 1,
+            'asisten_id' => $this->mahasiswa->id,
+            'lowongan_id' => $this->createActiveLowongan()->id,
             'tanggal' => now()->subDay()->toDateString(),
             'jumlah_jam' => 2.5,
             'mata_kuliah' => '2403 · Algoritma Struktur Data',
