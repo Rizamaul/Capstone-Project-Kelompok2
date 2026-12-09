@@ -15,7 +15,7 @@
             <p class="text-sm text-gray-500 mt-1">Perbarui foto profil, data diri, dan kata sandi akun Anda.</p>
         </div>
 
-        <a href="{{ route('profile.show', ['portal' => $portal]) }}"
+        <a href="{{ route('profile.show') }}"
            class="inline-flex items-center gap-2 self-start sm:self-auto px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
             <span>&larr; Kembali ke Profil</span>
         </a>
@@ -55,8 +55,6 @@
         <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-5">
             @csrf
             @method('PATCH')
-            <input type="hidden" name="portal" value="{{ $portal }}">
-
             {{-- Foto Profil + Live Preview --}}
             <div class="flex flex-col sm:flex-row sm:items-center gap-5 rounded-2xl border border-gray-100 bg-[#F8F9FA] p-4">
                 <img id="avatar-preview"
@@ -194,7 +192,7 @@
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                <a href="{{ route('profile.show', ['portal' => $portal]) }}"
+                <a href="{{ route('profile.show') }}"
                    class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
                     Batal
                 </a>

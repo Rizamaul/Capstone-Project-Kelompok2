@@ -183,7 +183,7 @@
                         <p class="text-[11px] text-gray-600 mt-0.5">Atas nama {{ $mahasiswaUser->name }} · Digunakan dosen saat transfer honor asistensi.</p>
                     </div>
                 </div>
-                <a href="{{ route('profile.edit', ['portal' => 'mahasiswa']) }}"
+                <a href="{{ route('profile.edit') }}"
                    class="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-xs font-bold text-[#1E5EFF] hover:bg-blue-50 transition-colors shrink-0">
                     Ubah di Profil
                 </a>
@@ -194,7 +194,7 @@
                     <p class="text-xs font-bold text-amber-900">Nomor rekening BNI Anda belum diisi</p>
                     <p class="text-[11px] text-amber-800 mt-0.5">Lengkapi nomor rekening BNI di halaman profil agar dosen dapat mengirimkan pembayaran honor asistensi Anda.</p>
                 </div>
-                <a href="{{ route('profile.edit', ['portal' => 'mahasiswa']) }}"
+                <a href="{{ route('profile.edit') }}"
                    class="self-start sm:self-auto px-4 py-2 rounded-xl bg-amber-600 text-xs font-bold text-white hover:bg-amber-700 transition-colors shrink-0">
                     Isi Rekening BNI di Profil →
                 </a>

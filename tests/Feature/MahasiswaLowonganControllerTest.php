@@ -3,10 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\Pengumuman;
+use App\Models\User;
 use Tests\TestCase;
 
 class MahasiswaLowonganControllerTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'mahasiswa']));
+    }
+
     public function test_lowongan_page_renders_database_announcements(): void
     {
         $lowongan = $this->createLowongan();

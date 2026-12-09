@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', fn () => view('development.role-picker'))->name('home');
+Route::redirect('/', '/login')->name('home');
 
 Route::get('/dashboard', function () {
     $user = auth()->user();
@@ -36,7 +36,7 @@ Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware(app()->environment('production') ? ['auth'] : [])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -50,7 +50,7 @@ require __DIR__.'/auth.php';
 | Route Mahasiswa
 |--------------------------------------------------------------------------
 */
-Route::prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+Route::middleware('auth')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
 
     Route::get('/dashboard', [MahasiswaDashboard::class, 'index'])
         ->name('dashboard');
@@ -121,7 +121,7 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function () {
 | Route Dosen
 |--------------------------------------------------------------------------
 */
-Route::prefix('dosen')->name('dosen.')->group(function () {
+Route::middleware('auth')->prefix('dosen')->name('dosen.')->group(function () {
 
     Route::get('/dashboard', [DosenDashboard::class, 'index'])
         ->name('dashboard');

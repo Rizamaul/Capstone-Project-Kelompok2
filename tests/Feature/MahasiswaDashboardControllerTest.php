@@ -3,10 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\Pengumuman;
+use App\Models\User;
 use Tests\TestCase;
 
 class MahasiswaDashboardControllerTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'mahasiswa']));
+    }
+
     public function test_dashboard_renders_open_database_announcements(): void
     {
         Pengumuman::query()->create([

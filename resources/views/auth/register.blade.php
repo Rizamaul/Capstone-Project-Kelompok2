@@ -348,7 +348,6 @@
     </form>
 
     <footer>Sudah Punya Akun Portal? <a id="login-link" href="{{ route('login', ['role' => $activeRole]) }}">Masuk Sekarang ›</a></footer>
-    <p class="back-home"><a href="{{ route('home') }}">← Kembali ke Pilih Ruang Kerja</a></p>
   </main>
 
   <script>

@@ -4,10 +4,18 @@ namespace Tests\Feature;
 
 use App\Models\Pendaftaran;
 use App\Models\Pengumuman;
+use App\Models\User;
 use Tests\TestCase;
 
 class DosenLowonganControllerTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'dosen']));
+    }
+
     public function test_dosen_lowongan_index_returns_announcements(): void
     {
         $this->createLowongan();

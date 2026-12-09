@@ -2,48 +2,35 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\Pendaftaran;
+use App\Models\Pengumuman;
+use App\Models\User;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_homepage_offers_student_and_professor_dashboards(): void
+    public function test_homepage_redirects_to_login_instead_of_showing_the_development_role_picker(): void
     {
-        $response = $this->get('/');
-
-        $response->assertOk();
-        $response->assertSee('Pilih ruang kerjamu');
-        $response->assertSee('Mahasiswa');
-        $response->assertSee('Dosen');
-        $response->assertSee(route('mahasiswa.dashboard', absolute: false), false);
-        $response->assertSee(route('dosen.dashboard', absolute: false), false);
+        $this->get('/')
+            ->assertRedirect(route('login', absolute: false));
     }
 
-    public function test_student_dashboard_links_back_to_the_role_picker(): void
+    public function test_guest_cannot_open_application_areas_or_create_a_placeholder_user(): void
     {
-        $response = $this->get(route('mahasiswa.dashboard', absolute: false));
+        $this->get('/mahasiswa/dashboard')->assertRedirect(route('login'));
+        $this->get('/dosen/dashboard')->assertRedirect(route('login'));
+        $this->get('/profile?portal=dosen')->assertRedirect(route('login'));
 
-        $response->assertOk();
-        $response->assertSee('Keluar');
-        $response->assertSee('href="'.route('home').'"', false);
-    }
-
-    public function test_professor_dashboard_links_back_to_the_role_picker(): void
-    {
-        $response = $this->get(route('dosen.dashboard', absolute: false));
-
-        $response->assertOk();
-        $response->assertSee('Keluar');
-        $response->assertSee('href="'.route('home').'"', false);
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_role_notifications_popover_renders_for_dosen_and_mahasiswa(): void
     {
-        $lowongan = \App\Models\Pengumuman::query()->create([
-            'dosen_id' => 1,
+        $dosen = User::factory()->create(['role' => 'dosen']);
+        $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+
+        $lowongan = Pengumuman::query()->create([
+            'dosen_id' => $dosen->id,
             'mata_kuliah' => 'Basis Data',
             'kode' => 'IF202',
             'sks' => 3,
@@ -54,7 +41,8 @@ class ExampleTest extends TestCase
             'status_aktif' => true,
         ]);
 
-        \App\Models\Pendaftaran::query()->create([
+        Pendaftaran::query()->create([
+            'user_id' => $mahasiswa->id,
             'lowongan_id' => $lowongan->id,
             'nama' => 'Budi Santoso',
             'nim' => '105223001',
@@ -63,31 +51,31 @@ class ExampleTest extends TestCase
             'status_berkas' => 'menunggu',
         ]);
 
-        $dosenResponse = $this->get(route('dosen.dashboard', absolute: false));
+        $dosenResponse = $this->actingAs($dosen)->get(route('dosen.dashboard', absolute: false));
         $dosenResponse->assertOk()
             ->assertSee('Pendaftar Baru Menunggu Verifikasi')
             ->assertSee('Budi Santoso melamar pada Basis Data.')
             ->assertSee('toggleNotif()', false)
             ->assertSee('asistin_notif_seen_dosen_', false);
 
-        $mahasiswaResponse = $this->get(route('mahasiswa.dashboard', absolute: false));
+        $mahasiswaResponse = $this->actingAs($mahasiswa)->get(route('mahasiswa.dashboard', absolute: false));
         $mahasiswaResponse->assertOk()
             ->assertSee('Pendaftaran Terkirim')
             ->assertSee('Lamaran Basis Data sedang menunggu peninjauan dosen.')
             ->assertSee('toggleNotif()', false)
             ->assertSee('asistin_notif_seen_mahasiswa_', false);
 
-        $this->get(route('dosen.notifikasi', absolute: false))
+        $this->actingAs($dosen)->get(route('dosen.notifikasi', absolute: false))
             ->assertOk()
             ->assertSee('Pendaftar Baru Menunggu Verifikasi')
             ->assertSee('Budi Santoso melamar pada Basis Data.')
             ->assertDontSee('Khairul Hilmi');
 
-        $this->get(route('dosen.kelola-kerja.index', absolute: false))
+        $this->actingAs($dosen)->get(route('dosen.kelola-kerja.index', absolute: false))
             ->assertOk()
             ->assertSee('action="'.route('dosen.kelola-kerja.index').'"', false);
 
-        $this->get(route('mahasiswa.kelola-kerja.index', absolute: false))
+        $this->actingAs($mahasiswa)->get(route('mahasiswa.kelola-kerja.index', absolute: false))
             ->assertOk()
             ->assertSee('action="'.route('mahasiswa.kelola-kerja.index').'"', false);
     }

@@ -5,10 +5,18 @@ namespace Tests\Feature;
 use App\Models\Pendaftaran;
 use App\Models\Pengumuman;
 use App\Models\Timesheet;
+use App\Models\User;
 use Tests\TestCase;
 
 class TimesheetWorkflowTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'mahasiswa']));
+    }
+
     public function test_mahasiswa_can_submit_timesheet(): void
     {
         $lowongan = $this->createApprovedAssistantLowongan();
@@ -281,6 +289,7 @@ class TimesheetWorkflowTest extends TestCase
         $lowongan = $this->createActiveLowongan();
 
         Pendaftaran::query()->create([
+            'user_id' => auth()->id(),
             'lowongan_id' => $lowongan->id,
             'nama' => 'Mahasiswa Asisten',
             'nim' => '105223045',

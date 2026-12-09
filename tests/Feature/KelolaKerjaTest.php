@@ -13,6 +13,13 @@ use Tests\TestCase;
 
 class KelolaKerjaTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'dosen']));
+    }
+
     public function test_dosen_and_mahasiswa_kelola_kerja_index_shows_courses_and_unpaid_honor(): void
     {
         $user = User::factory()->create();

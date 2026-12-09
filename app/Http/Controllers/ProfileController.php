@@ -7,60 +7,24 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    /**
-     * Ambil pengguna aktif (mendukung mode login maupun development role-picker).
-     */
     private function resolveUser(Request $request): User
     {
-        if ($request->user()) {
-            return $request->user();
-        }
+        $user = $request->user();
 
-        $portal = $this->resolvePortal($request);
-        $user = User::query()->where('role', $portal)->first() ?? User::query()->first();
-
-        if (! $user) {
-            $user = User::query()->create([
-                'name' => $portal === 'dosen' ? 'Nama Dosen Pemangku' : 'Nama Mahasiswa Aktif',
-                'email' => $portal === 'dosen' ? 'dosen@universitaspertamina.ac.id' : 'mahasiswa@student.universitaspertamina.ac.id',
-                'password' => Hash::make(Str::random(24)),
-                'role' => $portal,
-                'program_studi' => 'Ilmu Komputer',
-            ]);
-        }
+        abort_unless($user instanceof User, 401);
 
         return $user;
     }
 
-    /**
-     * Tentukan portal aktif ('dosen' atau 'mahasiswa').
-     */
-    private function resolvePortal(Request $request): string
+    private function resolvePortal(User $user): string
     {
-        $requested = strtolower((string) $request->query('portal', $request->input('portal', '')));
-
-        if (in_array($requested, ['dosen', 'mahasiswa'], true)) {
-            $request->session()->put('active_portal', $requested);
-
-            return $requested;
-        }
-
-        $sessionPortal = strtolower((string) $request->session()->get('active_portal', ''));
-        if (in_array($sessionPortal, ['dosen', 'mahasiswa'], true)) {
-            return $sessionPortal;
-        }
-
-        $role = strtolower((string) ($request->user()?->role ?? 'mahasiswa'));
-
-        return str_contains($role, 'dosen') ? 'dosen' : 'mahasiswa';
+        return $user->isDosen() ? 'dosen' : 'mahasiswa';
     }
 
     /**
@@ -68,8 +32,8 @@ class ProfileController extends Controller
      */
     public function show(Request $request): View
     {
-        $portal = $this->resolvePortal($request);
         $user = $this->resolveUser($request);
+        $portal = $this->resolvePortal($user);
 
         return view('profile.show', [
             'user' => $user,
@@ -83,8 +47,8 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
-        $portal = $this->resolvePortal($request);
         $user = $this->resolveUser($request);
+        $portal = $this->resolvePortal($user);
 
         return view('profile.edit', [
             'user' => $user,
@@ -98,7 +62,6 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $portal = $this->resolvePortal($request);
         $user = $this->resolveUser($request);
         $validated = $request->validated();
 
@@ -135,9 +98,7 @@ class ProfileController extends Controller
 
         $user->save();
 
-        $routeParams = $request->filled('portal') ? ['portal' => $portal] : [];
-
-        return Redirect::route('profile.show', $routeParams)
+        return Redirect::route('profile.show')
             ->with('status', 'Data profil berhasil disimpan.');
     }
 

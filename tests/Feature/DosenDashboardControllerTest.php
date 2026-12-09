@@ -3,10 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\Pengumuman;
+use App\Models\User;
 use Tests\TestCase;
 
 class DosenDashboardControllerTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'dosen']));
+    }
+
     public function test_dashboard_renders_persisted_recruitment_announcements(): void
     {
         Pengumuman::query()->create([

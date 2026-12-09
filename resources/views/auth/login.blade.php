@@ -310,9 +310,6 @@
       Belum Punya Akun Portal?
       <a class="link" id="register-link" href="{{ route('register', ['role' => $activeRole]) }}">Daftar Akun ›</a>
     </p>
-    <p class="back-home">
-      <a href="{{ route('home') }}">← Kembali ke Pilih Ruang Kerja</a>
-    </p>
   </main>
 
   <script>

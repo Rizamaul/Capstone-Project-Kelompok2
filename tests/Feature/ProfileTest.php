@@ -97,7 +97,7 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->fresh());
     }
 
-    public function test_profile_edit_and_show_render_with_portal_fields_and_sync_auth_columns(): void
+    public function test_profile_uses_authenticated_role_and_syncs_auth_columns(): void
     {
         $user = User::factory()->create([
             'role' => 'dosen',
@@ -106,20 +106,21 @@ class ProfileTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get('/profile?portal=dosen')
+            ->get('/profile?portal=mahasiswa')
             ->assertOk()
             ->assertSee('198801012015041002')
             ->assertSee('081211112222')
-            ->assertSee('Edit Profil');
+            ->assertSee('Edit Profil')
+            ->assertSee('Akun Dosen')
+            ->assertDontSee('Akun Mahasiswa');
 
         $this->actingAs($user)
-            ->get('/profile/edit?portal=dosen')
+            ->get('/profile/edit?portal=mahasiswa')
             ->assertOk()
             ->assertSee('Informasi Data Diri');
 
         $this->actingAs($user)
             ->patch('/profile', [
-                'portal' => 'dosen',
                 'name' => 'Dr. Dias Updated',
                 'email' => $user->email,
                 'nim_nip' => '198801012015049999',
@@ -129,7 +130,7 @@ class ProfileTest extends TestCase
                 'nomor_rekening' => '1234567890',
             ])
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile?portal=dosen');
+            ->assertRedirect('/profile');
 
         $user->refresh();
         $this->assertSame('Dr. Dias Updated', $user->name);
@@ -142,7 +143,7 @@ class ProfileTest extends TestCase
         $this->assertSame('1234567890', $user->nomor_rekening);
 
         $this->actingAs($user)
-            ->get('/profile?portal=dosen')
+            ->get('/profile')
             ->assertOk()
             ->assertSee('BNI')
             ->assertSee('1234567890');

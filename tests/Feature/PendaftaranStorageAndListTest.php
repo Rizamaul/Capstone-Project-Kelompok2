@@ -11,6 +11,13 @@ use Tests\TestCase;
 
 class PendaftaranStorageAndListTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'mahasiswa']));
+    }
+
     public function test_pendaftaran_store_saves_files_to_public_storage(): void
     {
         Storage::fake('public');
@@ -520,6 +527,7 @@ class PendaftaranStorageAndListTest extends TestCase
         $lowongan = $this->createLowongan();
 
         return Pendaftaran::query()->create(array_merge([
+            'user_id' => auth()->id(),
             'lowongan_id' => $lowongan->id,
             'nama' => 'Mahasiswa Penguji',
             'nim' => '202600001',
