@@ -1,7 +1,7 @@
 @extends('layouts.dosen')
 
 @section('content')
-<div class="py-2 px-2 sm:px-4 max-w-[1400px] mx-auto space-y-6"
+<div class="space-y-6"
      x-data="{
          showRejectModal: false,
          rejectUrl: '',
@@ -45,7 +45,7 @@
     @endif
 
     <!-- 4 KARTU METRIK RINGKASAN -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         
         <!-- Kartu 1: Disetujui -->
         <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-xs flex flex-col justify-between">

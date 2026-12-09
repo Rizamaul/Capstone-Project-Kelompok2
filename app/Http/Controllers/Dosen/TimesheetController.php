@@ -5,16 +5,20 @@ namespace App\Http\Controllers\Dosen;
 use App\Http\Controllers\Controller;
 use App\Models\Pengumuman;
 use App\Models\Timesheet;
+use App\Services\KelolaKerjaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TimesheetController extends Controller
 {
+    public function __construct(private readonly KelolaKerjaService $service) {}
+
     public function index(Request $request): View
     {
         [$query, $filters] = $this->filteredQuery($request);
@@ -39,17 +43,17 @@ class TimesheetController extends Controller
         [$query, $filters] = $this->filteredQuery($request);
 
         $entries = $query->get();
-        $totalJamDisetujui = (float) $entries
-            ->where('status_approval', 'approved')
-            ->sum('jumlah_jam');
+        $approvedEntries = $entries->where('status_approval', 'approved');
+        $totalJamDisetujui = (float) $approvedEntries->sum('jumlah_jam');
+        $estimasiHonor = (int) $approvedEntries->sum(fn (Timesheet $entry): int => $entry->estimasiHonor());
 
         $statistik = [
             'total' => $entries->count(),
-            'disetujui' => $entries->where('status_approval', 'approved')->count(),
+            'disetujui' => $approvedEntries->count(),
             'menunggu' => $entries->where('status_approval', 'pending')->count(),
             'ditolak' => $entries->where('status_approval', 'rejected')->count(),
             'total_jam' => $totalJamDisetujui,
-            'estimasi_honor' => $totalJamDisetujui * 35000,
+            'estimasi_honor' => $estimasiHonor,
         ];
 
         $generatedAt = now()->translatedFormat('d M Y, H:i').' WIB';
@@ -62,14 +66,14 @@ class TimesheetController extends Controller
 
     public function show(int $id): View
     {
-        $entry = Timesheet::query()->with('asisten')->findOrFail($id);
+        $entry = Timesheet::query()->with(['asisten', 'lowongan'])->findOrFail($id);
         $courseMetaMap = $this->courseMetaMap();
         $meta = $courseMetaMap[$entry->mata_kuliah ?? ''] ?? null;
         $parts = explode(' · ', (string) ($entry->mata_kuliah ?? ''), 2);
-        $code = $meta['kode'] ?? (count($parts) === 2 ? $parts[0] : '—');
-        $courseName = count($parts) === 2 ? $parts[1] : ($entry->mata_kuliah ?? 'Asistensi Praktikum');
-        $kelas = $meta['kelas'] ?? null;
-        $sks = $meta['sks'] ?? 3;
+        $code = $entry->lowongan?->kode ?? $meta['kode'] ?? (count($parts) === 2 ? $parts[0] : '—');
+        $courseName = $entry->lowongan?->mata_kuliah ?? (count($parts) === 2 ? $parts[1] : ($entry->mata_kuliah ?? 'Asistensi Praktikum'));
+        $kelas = $entry->lowongan?->kelas ?? $meta['kelas'] ?? null;
+        $sks = $entry->lowongan?->sks ?? $meta['sks'] ?? 3;
 
         return view('dosen.timesheet.detail', [
             'entry' => $entry,
@@ -88,13 +92,28 @@ class TimesheetController extends Controller
             'catatan_revisi' => ['nullable', 'required_if:status,rejected', 'string', 'max:2000'],
         ]);
 
-        $entry = Timesheet::findOrFail($id);
+        $entry = Timesheet::query()->with('lowongan')->findOrFail($id);
         abort_if($entry->status_approval !== 'pending', 409, 'Timesheet ini sudah ditinjau.');
 
+        $course = $entry->lowongan ?? $this->service->findMatchingCourse($entry->mata_kuliah);
+
         $entry->update([
+            'lowongan_id' => $entry->lowongan_id ?? $course?->id,
+            'semester' => $entry->semester ?? $course?->semester,
+            'tarif_honor' => $validated['status'] === 'approved'
+                ? ($entry->tarif_honor ?? $this->service->effectiveHourlyRate($course))
+                : $entry->tarif_honor,
             'status_approval' => $validated['status'],
             'catatan_revisi' => $validated['catatan_revisi'] ?? null,
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
         ]);
+
+        if ($request->input('redirect_to') === 'kelola-kerja' && $course) {
+            return redirect()
+                ->route('dosen.kelola-kerja.show', ['lowongan' => $course->id, 'tab' => 'timesheet'])
+                ->with('success', 'Keputusan timesheet berhasil disimpan.');
+        }
 
         return redirect()->route('dosen.timesheet.show', $entry)
             ->with('success', 'Keputusan timesheet berhasil disimpan.');
@@ -102,13 +121,26 @@ class TimesheetController extends Controller
 
     public function approvePending(): RedirectResponse
     {
-        $updated = Timesheet::query()
+        $pending = Timesheet::query()
+            ->with('lowongan')
             ->where('status_approval', 'pending')
-            ->update([
+            ->get();
+
+        $updated = 0;
+
+        foreach ($pending as $entry) {
+            $course = $entry->lowongan ?? $this->service->findMatchingCourse($entry->mata_kuliah);
+            $entry->update([
+                'lowongan_id' => $entry->lowongan_id ?? $course?->id,
+                'semester' => $entry->semester ?? $course?->semester,
+                'tarif_honor' => $entry->tarif_honor ?? $this->service->effectiveHourlyRate($course),
                 'status_approval' => 'approved',
                 'catatan_revisi' => null,
-                'updated_at' => now(),
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
             ]);
+            $updated++;
+        }
 
         return back()->with('success', "{$updated} timesheet menunggu berhasil disetujui.");
     }
@@ -127,17 +159,22 @@ class TimesheetController extends Controller
             'semester' => ['nullable', 'string', 'max:60'],
         ]);
 
-        $query = Timesheet::query()->with('asisten')->latest('tanggal');
+        $query = Timesheet::query()->with(['asisten', 'lowongan'])->latest('tanggal');
+        $hasUserNim = Schema::hasColumn('users', 'nim');
 
         if (! empty($filters['q'])) {
             $search = $filters['q'];
-            $query->where(function ($subQuery) use ($search): void {
+            $query->where(function ($subQuery) use ($search, $hasUserNim): void {
                 $subQuery->where('mata_kuliah', 'like', "%{$search}%")
                     ->orWhere('aktivitas', 'like', "%{$search}%")
                     ->orWhere('uraian_pekerjaan', 'like', "%{$search}%")
-                    ->orWhereHas('asisten', fn ($asistenQuery) => $asistenQuery
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('nim', 'like', "%{$search}%"));
+                    ->orWhereHas('pendaftaran', fn ($p) => $p->where('nim', 'like', "%{$search}%"))
+                    ->orWhereHas('asisten', function ($asistenQuery) use ($search, $hasUserNim): void {
+                        $asistenQuery->where('name', 'like', "%{$search}%");
+                        if ($hasUserNim) {
+                            $asistenQuery->orWhere('nim', 'like', "%{$search}%");
+                        }
+                    });
             });
         }
 
@@ -149,6 +186,14 @@ class TimesheetController extends Controller
             $query->where('mata_kuliah', 'like', "%{$filters['matakuliah']}%");
         }
 
+        if (! empty($filters['semester'])) {
+            $semester = $filters['semester'];
+            $query->where(function (Builder $sub) use ($semester): void {
+                $sub->where('semester', $semester)
+                    ->orWhereHas('lowongan', fn (Builder $l) => $l->where('semester', $semester));
+            });
+        }
+
         return [$query, $filters];
     }
 
@@ -157,24 +202,28 @@ class TimesheetController extends Controller
      */
     private function statistics(): array
     {
-        $totalJamDisetujui = (float) Timesheet::query()->where('status_approval', 'approved')->sum('jumlah_jam');
-        $jamMingguan = (float) Timesheet::query()
+        $approvedEntries = Timesheet::query()
+            ->with('lowongan')
             ->where('status_approval', 'approved')
-            ->whereBetween('tanggal', [now()->startOfWeek()->toDateString(), now()->endOfWeek()->toDateString()])
+            ->get();
+
+        $totalJamDisetujui = (float) $approvedEntries->sum('jumlah_jam');
+        $jamMingguan = (float) $approvedEntries
+            ->filter(fn (Timesheet $entry): bool => $entry->tanggal !== null && $entry->tanggal->between(now()->startOfWeek(), now()->endOfWeek()))
             ->sum('jumlah_jam');
-        $jamBulanan = (float) Timesheet::query()
-            ->where('status_approval', 'approved')
-            ->whereBetween('tanggal', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+        $jamBulanan = (float) $approvedEntries
+            ->filter(fn (Timesheet $entry): bool => $entry->tanggal !== null && $entry->tanggal->between(now()->startOfMonth(), now()->endOfMonth()))
             ->sum('jumlah_jam');
+        $estimasiHonor = (int) $approvedEntries->sum(fn (Timesheet $entry): int => $entry->estimasiHonor());
 
         return [
-            'disetujui' => Timesheet::query()->where('status_approval', 'approved')->count(),
+            'disetujui' => $approvedEntries->count(),
             'menunggu' => Timesheet::query()->where('status_approval', 'pending')->count(),
             'total_jam' => $totalJamDisetujui,
             'jam_mingguan' => $jamMingguan,
             'jam_bulanan' => $jamBulanan,
             'total' => Timesheet::query()->count(),
-            'estimasi_honor' => $totalJamDisetujui * 35000,
+            'estimasi_honor' => $estimasiHonor,
         ];
     }
 

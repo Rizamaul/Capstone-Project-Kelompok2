@@ -71,13 +71,13 @@
 
     <div class="grid gap-5 xl:grid-cols-2">
         <template x-for="lowongan in filteredLowongans" :key="lowongan.id">
-            <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <article class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-xs font-bold tracking-wide text-[#2058B2]">
                             <span x-text="lowongan.kode"></span> · <span x-text="lowongan.sks"></span> SKS
                         </p>
-                        <h2 class="mt-2 text-xl font-extrabold" x-text="lowongan.nama"></h2>
+                        <h2 class="mt-2 text-xl font-extrabold break-words [overflow-wrap:anywhere]" x-text="lowongan.nama"></h2>
                         <p class="mt-1 text-sm text-slate-500">Dosen pengampu: <span x-text="lowongan.dosen"></span></p>
                     </div>
                     <span class="shrink-0 rounded-full px-3 py-1 text-xs font-bold"
@@ -85,7 +85,7 @@
                           x-text="lowongan.status"></span>
                 </div>
 
-                <p class="mt-4 whitespace-pre-line text-sm leading-6 text-slate-600" x-text="lowongan.deskripsi"></p>
+                <p class="mt-4 whitespace-pre-line break-words [overflow-wrap:anywhere] line-clamp-3 text-sm leading-6 text-slate-600" x-text="lowongan.deskripsi"></p>
 
                 <dl class="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-4">
                     <div>

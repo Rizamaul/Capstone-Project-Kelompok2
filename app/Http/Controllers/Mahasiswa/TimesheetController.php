@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Pendaftaran;
 use App\Models\Pengumuman;
 use App\Models\Timesheet;
+use App\Services\KelolaKerjaService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -13,12 +15,15 @@ use Illuminate\View\View;
 
 class TimesheetController extends Controller
 {
+    public function __construct(private readonly KelolaKerjaService $service) {}
+
     public function index(): View
     {
         $userId = auth()->id() ?? 1;
         $courseMetaMap = $this->courseMetaMap();
 
         $entries = Timesheet::query()
+            ->with('lowongan')
             ->where('asisten_id', $userId)
             ->latest('tanggal')
             ->get()
@@ -26,28 +31,31 @@ class TimesheetController extends Controller
                 $rawCourse = $entry->mata_kuliah ?? 'Algoritma & Struktur Data';
                 $parts = explode(' · ', $rawCourse, 2);
                 $meta = $courseMetaMap[$rawCourse] ?? null;
-                $code = $meta['kode'] ?? (count($parts) === 2 ? $parts[0] : '—');
-                $courseName = count($parts) === 2 ? $parts[1] : $rawCourse;
+                $code = $entry->lowongan?->kode ?? $meta['kode'] ?? (count($parts) === 2 ? $parts[0] : '—');
+                $courseName = $entry->lowongan?->mata_kuliah ?? (count($parts) === 2 ? $parts[1] : $rawCourse);
+                $timeRange = ($entry->jam_mulai && $entry->jam_selesai)
+                    ? substr((string) $entry->jam_mulai, 0, 5).' - '.substr((string) $entry->jam_selesai, 0, 5).' WIB'
+                    : ($entry->lowongan?->jadwal ?? $meta['jadwal'] ?? '08.00 - 11.00 WIB');
 
                 return [
                     'id' => $entry->id,
                     'course' => $courseName,
                     'raw_course' => $rawCourse,
                     'code' => $code,
-                    'class' => $meta['kelas'] ?? null,
-                    'sks' => $meta['sks'] ?? 3,
+                    'class' => $entry->lowongan?->kelas ?? $meta['kelas'] ?? null,
+                    'sks' => $entry->lowongan?->sks ?? $meta['sks'] ?? 3,
                     'week' => 'Minggu '.$entry->tanggal->weekOfYear,
                     'title' => $entry->aktivitas ?: 'Mendampingi Praktikum',
                     'activity' => $entry->uraian_pekerjaan ?: 'Mendampingi sesi lab dan membantu mahasiswa.',
                     'date' => $entry->tanggal->translatedFormat('d M, Y'),
-                    'time_range' => $meta['jadwal'] ?? '08.00 - 11.00 WIB',
+                    'time_range' => $timeRange,
                     'hours' => (float) $entry->jumlah_jam,
                     'status' => match ($entry->status_approval) {
                         'approved' => 'Disetujui',
                         'rejected' => 'Ditolak',
                         default => 'Menunggu',
                     },
-                    'catatan_revisi' => $entry->catatan_revisi ?: 'Hasil pemeriksaan laporan kurang lengkap dan format rangkuman pertanyaan belum sesuai.',
+                    'catatan_revisi' => $entry->catatan_revisi ?: '',
                 ];
             })
             ->all();
@@ -64,29 +72,33 @@ class TimesheetController extends Controller
 
         $matakuliahAktif = $this->activeCourses();
         $isAsistenAktif = count($matakuliahAktif) > 0;
+        $quota = $this->service->quotaSummary($userId, now());
 
-        return view('mahasiswa.timesheet', compact('entries', 'totalJamDisetujui', 'pendingCount', 'matakuliahAktif', 'isAsistenAktif'));
+        return view('mahasiswa.timesheet', compact('entries', 'totalJamDisetujui', 'pendingCount', 'matakuliahAktif', 'isAsistenAktif', 'quota'));
     }
 
     public function show(Timesheet $timesheet): View
     {
+        abort_if(auth()->check() && (int) $timesheet->asisten_id !== (int) auth()->id(), 403, 'Anda tidak berhak melihat timesheet ini.');
+
         $rawCourse = $timesheet->mata_kuliah ?? 'Algoritma & Struktur Data';
         $parts = explode(' · ', $rawCourse, 2);
         $meta = $this->courseMetaMap()[$rawCourse] ?? null;
-        $code = $meta['kode'] ?? (count($parts) === 2 ? $parts[0] : '—');
-        $courseName = count($parts) === 2 ? $parts[1] : $rawCourse;
+        $code = $timesheet->lowongan?->kode ?? $meta['kode'] ?? (count($parts) === 2 ? $parts[0] : '—');
+        $courseName = $timesheet->lowongan?->mata_kuliah ?? (count($parts) === 2 ? $parts[1] : $rawCourse);
 
         return view('mahasiswa.timesheet-detail', [
             'entry' => $timesheet,
             'courseName' => $courseName,
             'code' => $code,
-            'kelas' => $meta['kelas'] ?? null,
-            'sks' => $meta['sks'] ?? 3,
+            'kelas' => $timesheet->lowongan?->kelas ?? $meta['kelas'] ?? null,
+            'sks' => $timesheet->lowongan?->sks ?? $meta['sks'] ?? 3,
         ]);
     }
 
     public function edit(Timesheet $timesheet): View
     {
+        abort_if(auth()->check() && (int) $timesheet->asisten_id !== (int) auth()->id(), 403, 'Anda tidak berhak mengubah timesheet ini.');
         abort_if($timesheet->status_approval === 'approved', 403, 'Timesheet yang sudah disetujui tidak dapat diubah lagi.');
 
         $rawCourse = $timesheet->mata_kuliah ?? 'Algoritma & Struktur Data';
@@ -105,6 +117,7 @@ class TimesheetController extends Controller
 
     public function update(Request $request, Timesheet $timesheet): RedirectResponse
     {
+        abort_if(auth()->check() && (int) $timesheet->asisten_id !== (int) auth()->id(), 403, 'Anda tidak berhak mengubah timesheet ini.');
         abort_if($timesheet->status_approval === 'approved', 403, 'Timesheet yang sudah disetujui tidak dapat diubah lagi.');
 
         $matakuliahAktif = $this->activeCourses();
@@ -112,18 +125,45 @@ class TimesheetController extends Controller
         $validated = $request->validate([
             'matakuliah' => ['sometimes', 'required', 'string'],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
-            'jam' => ['required', 'numeric', 'min:0.5', 'max:40', 'multiple_of:0.5'],
+            'jam' => ['required', 'numeric', 'min:0.5', 'max:10', 'multiple_of:0.5'],
+            'jam_mulai' => ['nullable', 'date_format:H:i'],
+            'jam_selesai' => ['nullable', 'date_format:H:i', 'after:jam_mulai'],
             'aktivitas' => ['required', 'string', 'max:120'],
             'deskripsi' => ['required', 'string', 'max:1000'],
         ]);
 
+        $userId = auth()->id() ?? $timesheet->asisten_id ?? 1;
+        $hours = (float) $validated['jam'];
+
+        $quotaError = $this->service->validateSubmission(
+            (int) $userId,
+            Carbon::parse($validated['tanggal']),
+            $hours,
+            $validated['jam_mulai'] ?? null,
+            $validated['jam_selesai'] ?? null,
+            $timesheet->id
+        );
+
+        if ($quotaError !== null) {
+            return back()->withInput()->withErrors(['jam' => $quotaError]);
+        }
+
+        $selectedCourseName = $validated['matakuliah'] ?? $timesheet->mata_kuliah;
+        $course = $this->service->findMatchingCourse($selectedCourseName);
+
         $timesheet->update([
+            'lowongan_id' => $course?->id ?? $timesheet->lowongan_id,
+            'semester' => $course?->semester ?? $timesheet->semester,
+            'tarif_honor' => $course ? $this->service->effectiveHourlyRate($course) : $timesheet->tarif_honor,
             'tanggal' => $validated['tanggal'],
-            'jumlah_jam' => (float) $validated['jam'],
-            'mata_kuliah' => $validated['matakuliah'] ?? $timesheet->mata_kuliah,
+            'jam_mulai' => $validated['jam_mulai'] ?? $timesheet->jam_mulai,
+            'jam_selesai' => $validated['jam_selesai'] ?? $timesheet->jam_selesai,
+            'jumlah_jam' => $hours,
+            'mata_kuliah' => $selectedCourseName,
             'aktivitas' => $validated['aktivitas'],
             'uraian_pekerjaan' => $validated['deskripsi'],
             'status_approval' => 'pending',
+            'catatan_revisi' => null,
         ]);
 
         return redirect()->route('mahasiswa.timesheet.show', $timesheet->id)
@@ -145,19 +185,46 @@ class TimesheetController extends Controller
         $validated = $request->validate([
             'matakuliah' => ['required', 'string', Rule::in($matakuliahAktif)],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
-            'jam' => ['required', 'numeric', 'min:0.5', 'max:40', 'multiple_of:0.5'],
+            'jam' => ['required', 'numeric', 'min:0.5', 'max:10', 'multiple_of:0.5'],
+            'jam_mulai' => ['nullable', 'date_format:H:i'],
+            'jam_selesai' => ['nullable', 'date_format:H:i', 'after:jam_mulai'],
             'aktivitas' => ['required', 'string', 'max:120'],
             'deskripsi' => ['required', 'string', 'max:1000'],
         ]);
 
+        $userId = auth()->id() ?? 1;
+        $hours = (float) $validated['jam'];
+
+        $quotaError = $this->service->validateSubmission(
+            (int) $userId,
+            Carbon::parse($validated['tanggal']),
+            $hours,
+            $validated['jam_mulai'] ?? null,
+            $validated['jam_selesai'] ?? null
+        );
+
+        if ($quotaError !== null) {
+            return back()->withInput()->withErrors(['jam' => $quotaError]);
+        }
+
+        $course = $this->service->findMatchingCourse($validated['matakuliah']);
+        $registration = $course ? $this->service->approvedRegistrationForCourse($course) : null;
+
         Timesheet::create([
-            'asisten_id' => auth()->id() ?? 1,
+            'asisten_id' => $userId,
+            'lowongan_id' => $course?->id,
+            'pendaftaran_id' => $registration?->id,
             'tanggal' => $validated['tanggal'],
-            'jumlah_jam' => (float) $validated['jam'],
+            'jam_mulai' => $validated['jam_mulai'] ?? null,
+            'jam_selesai' => $validated['jam_selesai'] ?? null,
+            'jumlah_jam' => $hours,
+            'tarif_honor' => $this->service->effectiveHourlyRate($course),
             'mata_kuliah' => $validated['matakuliah'],
+            'semester' => $course?->semester,
             'aktivitas' => $validated['aktivitas'],
             'uraian_pekerjaan' => $validated['deskripsi'],
             'status_approval' => 'pending',
+            'status_pembayaran' => 'belum_dibayar',
         ]);
 
         return redirect()->route('mahasiswa.timesheet')
@@ -169,23 +236,12 @@ class TimesheetController extends Controller
      */
     private function activeCourses(): array
     {
-        $query = Pendaftaran::query()
-            ->with('lowongan')
-            ->where('status', 'disetujui');
-
-        if (auth()->check()) {
-            $query->where('user_id', auth()->id());
-        } elseif (session('mahasiswa.pendaftaran_id')) {
-            $query->where('id', session('mahasiswa.pendaftaran_id'));
-        }
-
-        return $query
-            ->get()
+        return $this->service->approvedRegistrationsForCurrentUser()
             ->map(fn (Pendaftaran $pendaftaran): ?Pengumuman => $pendaftaran->lowongan)
             ->filter()
             ->unique('id')
             ->sortBy('mata_kuliah')
-            ->map(fn (Pengumuman $lowongan): string => trim(($lowongan->kode ? $lowongan->kode.' · ' : '').$lowongan->mata_kuliah))
+            ->map(fn (Pengumuman $lowongan): string => $this->service->courseLabel($lowongan))
             ->values()
             ->all();
     }
@@ -198,7 +254,7 @@ class TimesheetController extends Controller
         $map = [];
 
         foreach (Pengumuman::query()->latest()->get() as $lowongan) {
-            $key = trim(($lowongan->kode ? $lowongan->kode.' · ' : '').$lowongan->mata_kuliah);
+            $key = $this->service->courseLabel($lowongan);
             $meta = [
                 'kode' => $lowongan->kode ?? '—',
                 'kelas' => $lowongan->kelas ?: null,

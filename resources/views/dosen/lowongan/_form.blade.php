@@ -137,11 +137,13 @@
         </div>
     </fieldset>
 
-    <label class="block sm:col-span-2">
-        <span class="mb-2 block text-sm font-semibold text-gray-700">Status pendaftaran *</span>
-        <select name="status" required class="w-full rounded-xl border-gray-200 text-sm focus:border-blue-500 focus:ring-blue-500">
-            <option value="aktif" @selected(old('status', $lowongan['status'] ?? 'aktif') === 'aktif')>Dibuka</option>
-            <option value="tutup" @selected(old('status', $lowongan['status'] ?? '') === 'tutup')>Ditutup</option>
-        </select>
-    </label>
+    @if($showStatusField ?? !empty($lowongan))
+        <label class="block sm:col-span-2">
+            <span class="mb-2 block text-sm font-semibold text-gray-700">Status pendaftaran *</span>
+            <select name="status" required class="w-full rounded-xl border-gray-200 text-sm focus:border-blue-500 focus:ring-blue-500">
+                <option value="aktif" @selected(old('status', $lowongan['status_aktif'] ?? $lowongan['status'] ?? 'aktif') === 'aktif')>Dibuka</option>
+                <option value="tutup" @selected(old('status', $lowongan['status_aktif'] ?? $lowongan['status'] ?? '') === 'tutup')>Ditutup</option>
+            </select>
+        </label>
+    @endif
 </div>

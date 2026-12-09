@@ -28,8 +28,10 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'login' => ['required_without:email', 'nullable', 'string'],
+            'email' => ['required_without:login', 'nullable', 'string'],
             'password' => ['required', 'string'],
+            'role' => ['nullable', 'in:mahasiswa,dosen'],
         ];
     }
 
@@ -42,11 +44,29 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $identifier = $this->loginIdentifier();
+        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $value = $field === 'email' ? Str::lower($identifier) : $identifier;
+
+        if (! Auth::attempt([$field => $value, 'password' => $this->string('password')->toString()], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
+                'login' => 'Username/email atau password tidak sesuai.',
                 'email' => trans('auth.failed'),
+            ]);
+        }
+
+        $selectedRole = $this->input('role');
+        $user = Auth::user();
+
+        if ($selectedRole && $user && $user->role && strtolower((string) $user->role) !== $selectedRole) {
+            Auth::logout();
+
+            $registeredLabel = ucfirst(strtolower((string) $user->role));
+
+            throw ValidationException::withMessages([
+                'role' => "Akun ini terdaftar sebagai {$registeredLabel}. Silakan pilih peran {$registeredLabel} untuk masuk.",
             ]);
         }
 
@@ -69,6 +89,10 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
+            'login' => trans('auth.throttle', [
+                'seconds' => $seconds,
+                'minutes' => ceil($seconds / 60),
+            ]),
             'email' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
@@ -81,6 +105,11 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->loginIdentifier()).'|'.$this->ip());
+    }
+
+    private function loginIdentifier(): string
+    {
+        return trim((string) ($this->input('login') ?: $this->input('email')));
     }
 }

@@ -30,10 +30,9 @@
                 <nav class="space-y-1.5">
                     @php
                         $isDashboard = request()->is('dosen/dashboard');
-                        $isCreateLowongan = request()->is('dosen/lowongan/create');
-                        $isKelolaLowongan = request()->is('dosen/lowongan') || (request()->is('dosen/lowongan/*') && !request()->is('dosen/lowongan/create'));
+                        $isKelolaLowongan = request()->is('dosen/lowongan*');
                         $isPendaftar = request()->is('dosen/pendaftar*');
-                        $isTimesheet = request()->is('dosen/timesheet*');
+                        $isKelolaKerja = request()->is('dosen/kelola-kerja*') || request()->is('dosen/timesheet*');
                     @endphp
 
                     <!-- Dashboard -->
@@ -43,15 +42,6 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
                         </svg>
                         <span>Dashboard</span>
-                    </a>
-
-                    <!-- Buat Lowongan baru -->
-                    <a href="{{ route('dosen.lowongan.create') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isCreateLowongan ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
-                        <svg class="w-5 h-5 {{ $isCreateLowongan ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>Buat Lowongan baru</span>
                     </a>
 
                     <!-- Kelola Lowongan -->
@@ -72,26 +62,39 @@
                         <span>Pendaftar</span>
                     </a>
 
-                    <!-- Timesheet -->
-                    <a href="{{ route('dosen.timesheet') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isTimesheet ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
-                        <svg class="w-5 h-5 {{ $isTimesheet ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <!-- Kelola Kerja -->
+                    <a href="{{ route('dosen.kelola-kerja.index') }}" 
+                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isKelolaKerja ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                        <svg class="w-5 h-5 {{ $isKelolaKerja ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        <span>Timesheet</span>
+                        <span>Kelola Kerja</span>
                     </a>
                 </nav>
             </div>
 
             <!-- Tombol Logout (Sama dengan Mahasiswa: Abu-abu, hover merah) -->
             <div>
-                <a href="{{ route('home') }}" aria-label="Keluar ke pilihan ruang kerja" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group">
-                    <svg class="w-5 h-5 text-gray-500 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                    </svg>
-                    <span>Log Out</span>
-                    <span class="sr-only">Keluar</span>
-                </a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" aria-label="Log Out" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group text-left">
+                            <svg class="w-5 h-5 text-gray-500 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                            <span>Log Out</span>
+                            <span class="sr-only">Keluar</span>
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('home') }}" aria-label="Keluar ke pilihan ruang kerja" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group">
+                        <svg class="w-5 h-5 text-gray-500 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                        </svg>
+                        <span>Log Out</span>
+                        <span class="sr-only">Keluar</span>
+                    </a>
+                @endauth
             </div>
         </aside>
 
@@ -112,6 +115,8 @@
                     <!-- Kolom Pencarian -->
                     @php
                         $dosenSearchAction = match (true) {
+                            request()->routeIs('dosen.kelola-kerja.show') => url()->current(),
+                            request()->is('dosen/kelola-kerja*') => route('dosen.kelola-kerja.index'),
                             request()->is('dosen/timesheet*') => route('dosen.timesheet'),
                             request()->is('dosen/lowongan*') => route('dosen.lowongan.index'),
                             default => route('dosen.pendaftar.index'),
@@ -136,14 +141,24 @@
                 <!-- Bagian Kanan: Notifikasi & Profil Dosen (Menempel rapat di pojok kanan) -->
                 <div class="flex items-center gap-6 shrink-0 ml-8">
                     <!-- Notifikasi Popover -->
-                    <div class="relative" x-data="{ openNotif: false }" @click.outside="openNotif = false" @keydown.escape.window="openNotif = false">
+                    @php
+                        $hasDosenNotif = !empty($dosenNotifications);
+                        $dosenNotifKey = 'asistin_notif_seen_dosen_'.(auth()->id() ?? 'guest');
+                    @endphp
+                    <div class="relative"
+                         data-has-notif="{{ $hasDosenNotif ? '1' : '0' }}"
+                         data-signature="{{ $dosenNotifSignature ?? '' }}"
+                         data-seen-key="{{ $dosenNotifKey }}"
+                         x-data="notifBell"
+                         @click.outside="openNotif = false"
+                         @keydown.escape.window="openNotif = false">
                         <button type="button"
-                                @click.stop="openNotif = !openNotif"
+                                @click.stop="toggleNotif()"
                                 aria-label="Buka notifikasi dosen"
                                 class="relative cursor-pointer text-gray-600 hover:text-[#1E5EFF] p-1 rounded-lg transition-colors">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-                            @if(!empty($dosenNotifications))
-                                <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-[#1E5EFF] rounded-full ring-2 ring-white"></span>
+                            @if($hasDosenNotif)
+                                <span x-show="hasUnread" x-cloak class="absolute top-0 right-0 w-2.5 h-2.5 bg-[#1E5EFF] rounded-full ring-2 ring-white"></span>
                             @endif
                         </button>
 
@@ -161,7 +176,8 @@
                                     <h3 class="text-sm font-bold text-gray-900">Notifikasi</h3>
                                     <p class="text-[11px] text-gray-400">Aktivitas & peninjauan Portal Dosen</p>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#1E5EFF] font-bold text-xs">
+                                <span :class="hasUnread ? 'bg-blue-50 text-[#1E5EFF]' : 'bg-gray-100 text-gray-500'"
+                                      class="px-2 py-0.5 rounded-full font-bold text-xs">
                                     {{ count($dosenNotifications ?? []) }}
                                 </span>
                             </div>
@@ -182,7 +198,7 @@
                                             default => 'i',
                                         };
                                     @endphp
-                                    <a href="{{ $notif['url'] }}" class="flex items-start gap-3 p-4 hover:bg-blue-50/40 transition-colors">
+                                    <a href="{{ $notif['url'] }}" @click="markSeen()" class="flex items-start gap-3 p-4 hover:bg-blue-50/40 transition-colors">
                                         <span class="w-7 h-7 rounded-full border flex items-center justify-center shrink-0 text-xs font-bold {{ $dotClass }}">
                                             {{ $iconChar }}
                                         </span>
@@ -198,22 +214,21 @@
                                     </div>
                                 @endforelse
                             </div>
+
+                            <div class="border-t border-gray-100 bg-gray-50/70 px-5 py-2.5 text-center">
+                                <a href="{{ route('dosen.notifikasi') }}" class="text-xs font-bold text-[#1E5EFF] hover:underline">
+                                    Lihat Semua Notifikasi →
+                                </a>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Profil Dosen -->
-                    <div class="flex items-center gap-3 pl-6 border-l border-gray-200">
-                        <img src="{{ asset('images/foto-avatar.svg') }}" alt="Foto" class="w-10 h-10 rounded-full object-cover border border-gray-200 shadow-xs bg-gray-100">
-                        <div>
-                            <p class="text-sm font-bold text-gray-900 whitespace-nowrap">Nama Dosen Pemangku</p>
-                            <p class="text-xs text-gray-500">Title dosen</p>
-                        </div>
-                    </div>
+                    @include('profile.partials.profile-dropdown', ['portal' => 'dosen'])
                 </div>
             </header>
 
             <!-- Main Content Area -->
-            <main class="flex-1 w-full p-6 lg:p-8">
+            <main class="flex-1 w-full p-8">
                 @yield('content')
             </main>
         </div>

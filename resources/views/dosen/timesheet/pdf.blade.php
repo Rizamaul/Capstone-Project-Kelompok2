@@ -155,7 +155,7 @@
                 @php
                     $isApproved = $entry->status_approval === 'approved';
                     $isRejected = $entry->status_approval === 'rejected';
-                    $honor = $isApproved ? ((float) $entry->jumlah_jam * 35000) : 0;
+                    $honor = $isApproved ? $entry->estimasiHonor() : 0;
                 @endphp
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
@@ -197,7 +197,7 @@
     </table>
 
     <div class="footer">
-        SK Dekanat 2026: Tarif honorarium asistensi praktikum Rp 35.000 / Jam · Dokumen dihasilkan otomatis oleh sistem ASISTIN.
+        Tarif honorarium dihitung sesuai tarif mata kuliah (default SK Dekanat Rp 35.000 / Jam) · Dokumen dihasilkan otomatis oleh sistem ASISTIN.
     </div>
 </body>
 </html>

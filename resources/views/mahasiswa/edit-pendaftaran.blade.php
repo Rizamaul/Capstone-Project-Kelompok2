@@ -197,6 +197,8 @@
                 <p class="text-xs text-gray-400 mt-0.5">Unggah berkas baru hanya jika kamu ingin memperbarui dokumen sebelumnya.</p>
             </div>
 
+            <p class="text-xs text-gray-500">Format PDF, maksimal 10 MB per berkas. Kosongkan jika tidak ingin mengganti dokumen.</p>
+
             <div class="space-y-4 text-xs">
                 <!-- Dokumen CV -->
                 <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-3">
@@ -216,8 +218,10 @@
                         <label class="block text-[11px] font-semibold text-gray-600 mb-1">Ganti Berkas CV (Kosongkan jika tidak ingin mengubah):</label>
                         <input type="file" 
                                name="cv" 
-                               accept=".pdf"
+                               accept="application/pdf,.pdf"
                                class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs text-gray-700 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-[#1E5EFF] hover:file:bg-blue-100 cursor-pointer">
+                        <p class="mt-1 text-[11px] text-gray-400">PDF · Maks. 10 MB</p>
+                        @error('cv') <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
@@ -239,8 +243,10 @@
                         <label class="block text-[11px] font-semibold text-gray-600 mb-1">Ganti Berkas Transkrip (Kosongkan jika tidak ingin mengubah):</label>
                         <input type="file" 
                                name="transkrip" 
-                               accept=".pdf"
+                               accept="application/pdf,.pdf"
                                class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs text-gray-700 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-[#1E5EFF] hover:file:bg-blue-100 cursor-pointer">
+                        <p class="mt-1 text-[11px] text-gray-400">PDF · Maks. 10 MB</p>
+                        @error('transkrip') <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </div>

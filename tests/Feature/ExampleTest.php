@@ -66,11 +66,29 @@ class ExampleTest extends TestCase
         $dosenResponse = $this->get(route('dosen.dashboard', absolute: false));
         $dosenResponse->assertOk()
             ->assertSee('Pendaftar Baru Menunggu Verifikasi')
-            ->assertSee('Budi Santoso melamar pada Basis Data.');
+            ->assertSee('Budi Santoso melamar pada Basis Data.')
+            ->assertSee('toggleNotif()', false)
+            ->assertSee('asistin_notif_seen_dosen_', false);
 
         $mahasiswaResponse = $this->get(route('mahasiswa.dashboard', absolute: false));
         $mahasiswaResponse->assertOk()
             ->assertSee('Pendaftaran Terkirim')
-            ->assertSee('Lamaran Basis Data sedang menunggu peninjauan dosen.');
+            ->assertSee('Lamaran Basis Data sedang menunggu peninjauan dosen.')
+            ->assertSee('toggleNotif()', false)
+            ->assertSee('asistin_notif_seen_mahasiswa_', false);
+
+        $this->get(route('dosen.notifikasi', absolute: false))
+            ->assertOk()
+            ->assertSee('Pendaftar Baru Menunggu Verifikasi')
+            ->assertSee('Budi Santoso melamar pada Basis Data.')
+            ->assertDontSee('Khairul Hilmi');
+
+        $this->get(route('dosen.kelola-kerja.index', absolute: false))
+            ->assertOk()
+            ->assertSee('action="'.route('dosen.kelola-kerja.index').'"', false);
+
+        $this->get(route('mahasiswa.kelola-kerja.index', absolute: false))
+            ->assertOk()
+            ->assertSee('action="'.route('mahasiswa.kelola-kerja.index').'"', false);
     }
 }

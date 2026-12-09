@@ -23,71 +23,29 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::composer('layouts.dosen', function ($view): void {
-            $notifications = collect();
+            $dosenNotifications = $this->buildDosenNotifications(8);
 
-            $pendingApplicants = Pendaftaran::query()
-                ->with('lowongan')
-                ->where('status', 'menunggu')
-                ->latest('updated_at')
-                ->take(5)
-                ->get();
+            $view->with([
+                'dosenNotifications' => $dosenNotifications,
+                'dosenNotifSignature' => $this->notificationSignature($dosenNotifications),
+            ]);
+        });
 
-            foreach ($pendingApplicants as $pendaftaran) {
-                $matkul = $pendaftaran->lowongan?->mata_kuliah ?? 'Lowongan Asisten';
-
-                if (! $pendaftaran->berkas_diverifikasi && $pendaftaran->status_berkas !== 'diverifikasi') {
-                    $title = 'Pendaftar Baru Menunggu Verifikasi';
-                    $message = "{$pendaftaran->nama} melamar pada {$matkul}.";
-                    $type = 'warning';
-                } elseif (! $pendaftaran->jadwal_wawancara) {
-                    $title = 'Berkas Terverifikasi · Atur Wawancara';
-                    $message = "Berkas {$pendaftaran->nama} ({$matkul}) siap dijadwalkan.";
-                    $type = 'info';
-                } else {
-                    $title = 'Menunggu Hasil Seleksi';
-                    $message = "{$pendaftaran->nama} ({$matkul}) telah dijadwalkan wawancara.";
-                    $type = 'info';
-                }
-
-                $notifications->push([
-                    'title' => $title,
-                    'message' => $message,
-                    'time' => $pendaftaran->updated_at?->diffForHumans() ?? 'Baru saja',
-                    'timestamp' => $pendaftaran->updated_at?->timestamp ?? 0,
-                    'url' => route('dosen.pendaftar.show', $pendaftaran),
-                    'type' => $type,
-                ]);
-            }
-
-            $pendingTimesheets = Timesheet::query()
-                ->with('asisten')
-                ->where('status_approval', 'pending')
-                ->latest('updated_at')
-                ->take(5)
-                ->get();
-
-            foreach ($pendingTimesheets as $ts) {
-                $asistenName = $ts->asisten?->name ?? 'Asisten Praktikum';
-                $jam = number_format((float) $ts->jumlah_jam, 1, '.', '');
-                $mk = $ts->mata_kuliah ?? 'Asistensi';
-
-                $notifications->push([
-                    'title' => 'Timesheet Menunggu Review',
-                    'message' => "{$asistenName} mengajukan {$jam} jam ({$mk}).",
-                    'time' => $ts->updated_at?->diffForHumans() ?? 'Baru saja',
-                    'timestamp' => $ts->updated_at?->timestamp ?? 0,
-                    'url' => route('dosen.timesheet.show', $ts->id),
-                    'type' => 'warning',
-                ]);
-            }
-
-            $dosenNotifications = $notifications
-                ->sortByDesc('timestamp')
-                ->take(8)
+        View::composer('dosen.notifikasi.index', function ($view): void {
+            $notifications = $this->buildDosenNotifications(30);
+            $courseOptions = collect($notifications)
+                ->pluck('course')
+                ->filter()
+                ->unique()
+                ->sort()
                 ->values()
                 ->all();
 
-            $view->with('dosenNotifications', $dosenNotifications);
+            $view->with([
+                'notifications' => $notifications,
+                'courseOptions' => $courseOptions,
+                'dosenNotifSignature' => $this->notificationSignature($this->buildDosenNotifications(8)),
+            ]);
         });
 
         View::composer('layouts.mahasiswa', function ($view): void {
@@ -170,7 +128,111 @@ class AppServiceProvider extends ServiceProvider
                 ->values()
                 ->all();
 
-            $view->with('mahasiswaNotifications', $mahasiswaNotifications);
+            $view->with([
+                'mahasiswaNotifications' => $mahasiswaNotifications,
+                'mahasiswaNotifSignature' => $this->notificationSignature($mahasiswaNotifications),
+            ]);
         });
+    }
+
+    /**
+     * Build dynamic notification entries for Portal Dosen header and notifications center.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildDosenNotifications(int $limit = 8): array
+    {
+        $notifications = collect();
+
+        $pendingApplicants = Pendaftaran::query()
+            ->with('lowongan')
+            ->where('status', 'menunggu')
+            ->latest('updated_at')
+            ->take($limit)
+            ->get();
+
+        foreach ($pendingApplicants as $pendaftaran) {
+            $matkul = $pendaftaran->lowongan?->mata_kuliah ?? 'Lowongan Asisten';
+
+            if (! $pendaftaran->berkas_diverifikasi && $pendaftaran->status_berkas !== 'diverifikasi') {
+                $title = 'Pendaftar Baru Menunggu Verifikasi';
+                $message = "{$pendaftaran->nama} melamar pada {$matkul}.";
+                $type = 'warning';
+            } elseif (! $pendaftaran->jadwal_wawancara) {
+                $title = 'Berkas Terverifikasi · Atur Wawancara';
+                $message = "Berkas {$pendaftaran->nama} ({$matkul}) siap dijadwalkan.";
+                $type = 'info';
+            } else {
+                $title = 'Menunggu Hasil Seleksi';
+                $message = "{$pendaftaran->nama} ({$matkul}) telah dijadwalkan wawancara.";
+                $type = 'info';
+            }
+
+            $notifications->push([
+                'id' => 'pendaftaran-'.$pendaftaran->id,
+                'category' => 'rekrutmen',
+                'course' => $matkul,
+                'title' => $title,
+                'message' => $message,
+                'action_label' => 'Tinjau Pelamar →',
+                'time' => $pendaftaran->updated_at?->diffForHumans() ?? 'Baru saja',
+                'timestamp' => $pendaftaran->updated_at?->timestamp ?? 0,
+                'url' => route('dosen.pendaftar.show', $pendaftaran),
+                'type' => $type,
+            ]);
+        }
+
+        $pendingTimesheets = Timesheet::query()
+            ->with('asisten')
+            ->where('status_approval', 'pending')
+            ->latest('updated_at')
+            ->take($limit)
+            ->get();
+
+        foreach ($pendingTimesheets as $ts) {
+            $asistenName = $ts->asisten?->name ?? 'Asisten Praktikum';
+            $jam = number_format((float) $ts->jumlah_jam, 1, '.', '');
+            $mk = $ts->mata_kuliah ?? 'Asistensi';
+
+            $notifications->push([
+                'id' => 'timesheet-'.$ts->id,
+                'category' => 'timesheet',
+                'course' => $mk,
+                'title' => 'Timesheet Menunggu Review',
+                'message' => "{$asistenName} mengajukan {$jam} jam ({$mk}).",
+                'action_label' => 'Review Timesheet →',
+                'time' => $ts->updated_at?->diffForHumans() ?? 'Baru saja',
+                'timestamp' => $ts->updated_at?->timestamp ?? 0,
+                'url' => route('dosen.timesheet.show', $ts->id),
+                'type' => 'warning',
+            ]);
+        }
+
+        return $notifications
+            ->sortByDesc('timestamp')
+            ->take($limit)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Build a deterministic signature so client read state resets only when notifications change.
+     *
+     * @param  array<int, array<string, mixed>>  $notifications
+     */
+    private function notificationSignature(array $notifications): string
+    {
+        if ($notifications === []) {
+            return '';
+        }
+
+        $fingerprint = array_map(static fn (array $item): array => [
+            $item['title'] ?? '',
+            $item['message'] ?? '',
+            $item['timestamp'] ?? 0,
+            $item['url'] ?? '',
+        ], $notifications);
+
+        return sha1((string) json_encode($fingerprint));
     }
 }

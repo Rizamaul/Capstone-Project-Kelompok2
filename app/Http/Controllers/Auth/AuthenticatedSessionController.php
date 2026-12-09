@@ -14,9 +14,24 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.login');
+        $role = strtolower($request->string('role')->toString());
+        $defaultRole = in_array($role, ['mahasiswa', 'dosen'], true) ? $role : 'mahasiswa';
+
+        return view('auth.login', [
+            'defaultRole' => $defaultRole,
+        ]);
+    }
+
+    /**
+     * Display the login view defaulted to the Dosen tab.
+     */
+    public function createDosen(): View
+    {
+        return view('auth.login', [
+            'defaultRole' => 'dosen',
+        ]);
     }
 
     /**
@@ -28,7 +43,14 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $user = $request->user();
+        $targetRoute = $user?->portalHomeRoute() ?? 'dashboard';
+
+        if ($targetRoute === 'dashboard' && in_array($request->input('role'), ['dosen', 'mahasiswa'], true)) {
+            $targetRoute = $request->input('role').'.dashboard';
+        }
+
+        return redirect()->intended(route($targetRoute, absolute: false));
     }
 
     /**

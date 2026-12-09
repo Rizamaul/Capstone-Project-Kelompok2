@@ -1,134 +1,157 @@
 @extends('layouts.dosen')
 
+@section('title', 'Pusat Notifikasi')
+
 @section('content')
-<div class="py-6 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-6">
-    
+@php
+    $dosenNotifKey = 'asistin_notif_seen_dosen_'.(auth()->id() ?? 'guest');
+    $rekrutmenCount = collect($notifications)->where('category', 'rekrutmen')->count();
+    $timesheetCount = collect($notifications)->where('category', 'timesheet')->count();
+@endphp
+<div class="py-2 max-w-5xl mx-auto space-y-6"
+     x-data="{
+         search: '',
+         category: 'all',
+         course: 'all',
+         markedAll: false,
+         seenKey: @js($dosenNotifKey),
+         signature: @js($dosenNotifSignature ?? ''),
+         init() {
+             if (!this.signature) {
+                 this.markedAll = true;
+                 return;
+             }
+             try {
+                 this.markedAll = localStorage.getItem(this.seenKey) === this.signature;
+             } catch {
+                 this.markedAll = false;
+             }
+         },
+         markAllRead() {
+             this.markedAll = true;
+             if (!this.signature) return;
+             try {
+                 localStorage.setItem(this.seenKey, this.signature);
+             } catch {}
+         },
+         matches(itemCategory, itemCourse, itemText) {
+             if (this.category !== 'all' && itemCategory !== this.category) return false;
+             if (this.course !== 'all' && itemCourse !== this.course) return false;
+             if (this.search.trim() !== '') {
+                 return itemText.toLowerCase().includes(this.search.trim().toLowerCase());
+             }
+             return true;
+         }
+     }">
+
     <!-- HEADER & AKSI -->
-    <div class="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900 mb-1">Pusat Notifikasi & Pemberitahuan</h1>
-            <p class="text-sm text-gray-500">Pantau semua pembaruan seleksi asisten praktikum dosen, timesheet baru, dan pengumuman resmi dekanat.</p>
+            <h1 class="text-2xl font-bold text-gray-900 mb-1">Pusat Notifikasi &amp; Pemberitahuan</h1>
+            <p class="text-sm text-gray-500">Pantau semua pelamar baru, jadwal wawancara, dan timesheet asisten yang menunggu persetujuan.</p>
         </div>
         <div class="flex items-center gap-2">
-            <button class="px-4 py-2.5 bg-[#1E5EFF] text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-1.5 whitespace-nowrap">
-                ✓ Tandai Semua Dibaca
-            </button>
-            <button class="p-2.5 bg-white border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 transition-colors">
-                ⚙️
+            <button type="button"
+                    @click="markAllRead()"
+                    :class="markedAll ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#1E5EFF] text-white hover:bg-blue-700 shadow-xs'"
+                    class="px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <span x-text="markedAll ? '✓ Semua Sudah Dibaca' : '✓ Tandai Semua Dibaca'">✓ Tandai Semua Dibaca</span>
             </button>
         </div>
     </div>
 
     <!-- FILTER & PENCARIAN -->
-    <div class="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-sm space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div class="md:col-span-1">
-                <input type="text" placeholder="Cari semua pengumuman..." class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#1E5EFF]">
+    <div class="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-xs space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="md:col-span-2">
+                <input type="search"
+                       x-model="search"
+                       placeholder="Cari pelamar, mata kuliah, atau aktivitas timesheet..."
+                       class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-800 focus:outline-none focus:border-[#1E5EFF]">
             </div>
             <div>
-                <select class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#1E5EFF]">
-                    <option>Urutan : Paling Baru</option>
-                </select>
-            </div>
-            <div>
-                <select class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#1E5EFF]">
-                    <option>📅 Tanggal & Waktu</option>
-                </select>
-            </div>
-            <div>
-                <select class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#1E5EFF]">
-                    <option>Semua Matakuliah</option>
+                <select x-model="course"
+                        aria-label="Filter mata kuliah"
+                        class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-800 focus:outline-none focus:border-[#1E5EFF]">
+                    <option value="all">Semua Mata Kuliah</option>
+                    @foreach($courseOptions as $courseName)
+                        <option value="{{ $courseName }}">{{ $courseName }}</option>
+                    @endforeach
                 </select>
             </div>
         </div>
 
         <!-- TAB KATEGORI -->
         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100 text-xs">
-            <button class="px-4 py-2 bg-[#1E5EFF] text-white rounded-xl font-semibold shadow-xs">Semua (2)</button>
-            <button class="px-4 py-2 bg-gray-50 text-gray-600 border border-gray-200 rounded-xl font-semibold hover:bg-gray-100">Belum Dibaca (2)</button>
-            <button class="px-4 py-2 bg-gray-50 text-gray-600 border border-gray-200 rounded-xl font-semibold hover:bg-gray-100">Tindakan & Persetujuan (1)</button>
-            <button class="px-4 py-2 bg-gray-50 text-gray-600 border border-gray-200 rounded-xl font-semibold hover:bg-gray-100">Rekrutmen Asisten Praktikum (1)</button>
+            <button type="button"
+                    @click="category = 'all'"
+                    :class="category === 'all' ? 'bg-[#1E5EFF] text-white shadow-xs' : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'"
+                    class="px-4 py-2 rounded-xl font-semibold cursor-pointer">
+                Semua ({{ count($notifications) }})
+            </button>
+            <button type="button"
+                    @click="category = 'rekrutmen'"
+                    :class="category === 'rekrutmen' ? 'bg-[#1E5EFF] text-white shadow-xs' : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'"
+                    class="px-4 py-2 rounded-xl font-semibold cursor-pointer">
+                Rekrutmen &amp; Pelamar ({{ $rekrutmenCount }})
+            </button>
+            <button type="button"
+                    @click="category = 'timesheet'"
+                    :class="category === 'timesheet' ? 'bg-[#1E5EFF] text-white shadow-xs' : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'"
+                    class="px-4 py-2 rounded-xl font-semibold cursor-pointer">
+                Timesheet Asisten ({{ $timesheetCount }})
+            </button>
         </div>
     </div>
 
     <!-- LIST NOTIFIKASI -->
     <div class="space-y-4">
-        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">HARI INI • Aktivitas Terbaru</p>
-
-        <!-- Notifikasi 1 -->
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 bg-blue-50 text-[#1E5EFF] rounded-lg text-xs font-semibold flex items-center gap-1.5">
-                        👥 Rekrutmen Asisten Praktikum
-                    </span>
-                    <span class="px-3 py-1 bg-gray-50 text-gray-600 border border-gray-200 rounded-lg text-xs font-medium">
-                        KODE MK - Algoritma Struktur Data
-                    </span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-400">1 Menit Lalu</span>
-                    <span class="w-2 h-2 rounded-full bg-[#1E5EFF]"></span>
-                </div>
-            </div>
-
-            <div>
-                <h3 class="text-base font-bold text-gray-900 mb-1">Pelamar Baru Mengunggah Berkas Pendaftaran</h3>
-                <p class="text-xs text-gray-600">
-                    <span class="font-bold text-gray-800">Khairul Hilmi</span> telah menyelesaikan pendaftaran calon asisten praktikum pada matakuliah Algoritma Struktur Data dengan <span class="font-bold text-blue-600">IPK 3.94</span> dan nilai matakuliah prasyarat <span class="font-bold text-emerald-600">Nilai A</span>.
-                </p>
-            </div>
-
-            <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center font-bold text-gray-600">
-                        👤
+        @forelse($notifications as $notif)
+            @php
+                $badgeStyle = $notif['category'] === 'rekrutmen'
+                    ? 'bg-blue-50 text-[#1E5EFF]'
+                    : 'bg-amber-50 text-amber-700';
+                $categoryLabel = $notif['category'] === 'rekrutmen'
+                    ? 'Rekrutmen Asisten'
+                    : 'Timesheet Praktikum';
+                $searchText = ($notif['title'] ?? '').' '.($notif['message'] ?? '').' '.($notif['course'] ?? '');
+            @endphp
+            <div x-show="matches(@js($notif['category']), @js($notif['course']), @js($searchText))"
+                 class="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-3 py-1 rounded-lg text-xs font-semibold {{ $badgeStyle }}">
+                            {{ $categoryLabel }}
+                        </span>
+                        <span class="px-3 py-1 bg-gray-50 text-gray-600 border border-gray-200 rounded-lg text-xs font-medium">
+                            {{ $notif['course'] }}
+                        </span>
                     </div>
-                    <div>
-                        <p class="text-xs font-bold text-gray-800">Calon Asisten Praktikum</p>
-                        <p class="text-[10px] text-gray-400">Berkas KSM & Transkrip telah diunggah</p>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-400">{{ $notif['time'] }}</span>
+                        <span x-show="!markedAll" class="w-2 h-2 rounded-full bg-[#1E5EFF]"></span>
                     </div>
                 </div>
-                <a href="{{ route('dosen.pendaftar.index') }}" class="w-8 h-8 rounded-lg bg-blue-50 text-[#1E5EFF] flex items-center justify-center font-bold hover:bg-blue-100">→</a>
-            </div>
-        </div>
 
-        <!-- Notifikasi 2 -->
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-semibold flex items-center gap-1.5">
-                        ⏳ Tindakan & persetujuan
-                    </span>
-                    <span class="px-3 py-1 bg-gray-50 text-gray-600 border border-gray-200 rounded-lg text-xs font-medium">
-                        KODE MK - Algoritma Struktur Data
-                    </span>
+                <div>
+                    <h2 class="text-base font-bold text-gray-900 mb-1">{{ $notif['title'] }}</h2>
+                    <p class="text-xs text-gray-600">{{ $notif['message'] }}</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-400">5 Menit Lalu</span>
-                    <span class="w-2 h-2 rounded-full bg-[#1E5EFF]"></span>
+
+                <div class="pt-3 border-t border-gray-100 flex justify-end">
+                    <a href="{{ $notif['url'] }}"
+                       @click="markAllRead()"
+                       class="px-4 py-2 rounded-xl bg-blue-50 text-xs font-bold text-[#1E5EFF] hover:bg-blue-100 transition-colors">
+                        {{ $notif['action_label'] }}
+                    </a>
                 </div>
             </div>
-
-            <div>
-                <h3 class="text-base font-bold text-gray-900 mb-1">Pengajuan Timesheet Baru Perlu Verifikasi</h3>
-                <p class="text-xs text-gray-600">
-                    Ada pengajuan presensi asisten praktikum melalui pengiriman aktivitas pada Praktikum Modul 1 dengan total durasi asistensi <span class="font-bold text-blue-600">3.5 Jam</span>.
-                </p>
+        @empty
+            <div class="bg-white rounded-2xl border border-dashed border-gray-300 p-10 text-center">
+                <p class="font-bold text-gray-900 text-sm">Belum ada notifikasi baru untuk ditinjau</p>
+                <p class="text-xs text-gray-500 mt-1">Pendaftaran pelamar baru dan pengajuan timesheet akan tampil otomatis di sini.</p>
             </div>
-
-            <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div class="space-y-1 text-gray-600">
-                    <p class="flex items-center gap-1.5 font-medium text-gray-800">📅 Sesi Asistensi Laboratorium</p>
-                    <p class="flex items-center gap-1.5 text-gray-500">📍 Kelas : Lab Komputer</p>
-                </div>
-                <a href="{{ route('dosen.timesheet') }}" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-colors text-center shadow-xs">
-                    👁️ Buka Timesheet
-                </a>
-            </div>
-        </div>
-
+        @endforelse
     </div>
 </div>
 @endsection
-

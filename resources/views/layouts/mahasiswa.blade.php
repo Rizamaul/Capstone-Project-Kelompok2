@@ -32,7 +32,7 @@
                         $isDashboard = request()->is('mahasiswa/dashboard');
                         $isPengumuman = request()->is('mahasiswa/lowongan*');
                         $isStatus = request()->is('mahasiswa/status*');
-                        $isTimesheet = request()->is('mahasiswa/timesheet*');
+                        $isKelolaKerja = request()->is('mahasiswa/kelola-kerja*') || request()->is('mahasiswa/timesheet*');
                     @endphp
 
                     <!-- Dashboard -->
@@ -62,26 +62,39 @@
                         <span>Status Pendaftaran</span>
                     </a>
 
-                    <!-- TimeSheet -->
-                    <a href="{{ route('mahasiswa.timesheet') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isTimesheet ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
-                        <svg class="w-5 h-5 {{ $isTimesheet ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <!-- Kelola Kerja -->
+                    <a href="{{ route('mahasiswa.kelola-kerja.index') }}" 
+                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isKelolaKerja ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                        <svg class="w-5 h-5 {{ $isKelolaKerja ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        <span>TimeSheet</span>
+                        <span>Kelola Kerja</span>
                     </a>
                 </nav>
             </div>
 
             <!-- Tombol Logout -->
             <div>
-                <a href="{{ route('home') }}" aria-label="Keluar" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                    </svg>
-                    <span>Log Out</span>
-                    <span class="sr-only">Keluar</span>
-                </a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" aria-label="Log Out" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors text-left">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                            <span>Log Out</span>
+                            <span class="sr-only">Keluar</span>
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('home') }}" aria-label="Keluar" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                        </svg>
+                        <span>Log Out</span>
+                        <span class="sr-only">Keluar</span>
+                    </a>
+                @endauth
             </div>
         </aside>
 
@@ -98,7 +111,15 @@
                 </div>
 
                 <!-- Search Input Bar -->
-                <form action="{{ route('mahasiswa.lowongan.index') }}" method="GET" class="flex-1 max-w-xl">
+                @php
+                    $mahasiswaSearchAction = match (true) {
+                        request()->routeIs('mahasiswa.kelola-kerja.show') => url()->current(),
+                        request()->is('mahasiswa/kelola-kerja*') => route('mahasiswa.kelola-kerja.index'),
+                        request()->is('mahasiswa/status*') => route('mahasiswa.status'),
+                        default => route('mahasiswa.lowongan.index'),
+                    };
+                @endphp
+                <form action="{{ $mahasiswaSearchAction }}" method="GET" class="flex-1 max-w-xl">
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -116,16 +137,26 @@
                 <!-- Profile & Notifications -->
                 <div class="flex items-center gap-5">
                     <!-- Bell Icon with notification popover -->
-                    <div class="relative" x-data="{ openNotif: false }" @click.outside="openNotif = false" @keydown.escape.window="openNotif = false">
+                    @php
+                        $hasMahasiswaNotif = !empty($mahasiswaNotifications);
+                        $mahasiswaNotifKey = 'asistin_notif_seen_mahasiswa_'.(auth()->id() ?? 'guest');
+                    @endphp
+                    <div class="relative"
+                         data-has-notif="{{ $hasMahasiswaNotif ? '1' : '0' }}"
+                         data-signature="{{ $mahasiswaNotifSignature ?? '' }}"
+                         data-seen-key="{{ $mahasiswaNotifKey }}"
+                         x-data="notifBell"
+                         @click.outside="openNotif = false"
+                         @keydown.escape.window="openNotif = false">
                         <button type="button"
-                                @click.stop="openNotif = !openNotif"
+                                @click.stop="toggleNotif()"
                                 aria-label="Buka notifikasi mahasiswa"
                                 class="relative text-gray-500 hover:text-[#1E5EFF] p-1 rounded-lg transition-colors cursor-pointer">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                             </svg>
-                            @if(!empty($mahasiswaNotifications))
-                                <span class="absolute top-0 right-0 w-2 h-2 bg-[#1E5EFF] rounded-full ring-2 ring-white"></span>
+                            @if($hasMahasiswaNotif)
+                                <span x-show="hasUnread" x-cloak class="absolute top-0 right-0 w-2 h-2 bg-[#1E5EFF] rounded-full ring-2 ring-white"></span>
                             @endif
                         </button>
 
@@ -143,7 +174,8 @@
                                     <h3 class="text-sm font-bold text-gray-900">Notifikasi</h3>
                                     <p class="text-[11px] text-gray-400">Pembaruan pendaftaran & timesheet Anda</p>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#1E5EFF] font-bold text-xs">
+                                <span :class="hasUnread ? 'bg-blue-50 text-[#1E5EFF]' : 'bg-gray-100 text-gray-500'"
+                                      class="px-2 py-0.5 rounded-full font-bold text-xs">
                                     {{ count($mahasiswaNotifications ?? []) }}
                                 </span>
                             </div>
@@ -164,7 +196,7 @@
                                             default => 'i',
                                         };
                                     @endphp
-                                    <a href="{{ $notif['url'] }}" class="flex items-start gap-3 p-4 hover:bg-blue-50/40 transition-colors">
+                                    <a href="{{ $notif['url'] }}" @click="markSeen()" class="flex items-start gap-3 p-4 hover:bg-blue-50/40 transition-colors">
                                         <span class="w-7 h-7 rounded-full border flex items-center justify-center shrink-0 text-xs font-bold {{ $dotClass }}">
                                             {{ $iconChar }}
                                         </span>
@@ -183,14 +215,7 @@
                         </div>
                     </div>
 
-                    <!-- Profil Mahasiswa -->
-                    <div class="flex items-center gap-3">
-                        <img src="{{ asset('images/foto-avatar.svg') }}" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-gray-200">
-                        <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-gray-900 leading-tight">Nama Mahasiswa Aktif</p>
-                            <p class="text-[10px] text-gray-500 mt-0.5">Jurusan</p>
-                        </div>
-                    </div>
+                    @include('profile.partials.profile-dropdown', ['portal' => 'mahasiswa'])
                 </div>
             </header>
 

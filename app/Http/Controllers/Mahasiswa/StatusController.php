@@ -11,6 +11,7 @@ class StatusController extends Controller
 {
     public function index(Request $request): View
     {
+        $q = trim((string) $request->query('q', ''));
         $query = Pendaftaran::query()->with('lowongan');
 
         if (auth()->check()) {
@@ -20,6 +21,17 @@ class StatusController extends Controller
             if ($sessionId) {
                 $query->where('id', $sessionId);
             }
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q): void {
+                $sub->where('nama', 'like', "%{$q}%")
+                    ->orWhere('nim', 'like', "%{$q}%")
+                    ->orWhereHas('lowongan', function ($lowongan) use ($q): void {
+                        $lowongan->where('mata_kuliah', 'like', "%{$q}%")
+                            ->orWhere('kode', 'like', "%{$q}%");
+                    });
+            });
         }
 
         $pendaftarans = $query->latest()->get();

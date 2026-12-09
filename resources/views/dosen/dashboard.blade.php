@@ -1,13 +1,13 @@
 @extends('layouts.dosen')
 
 @section('content')
-<div class="mx-auto max-w-7xl space-y-8 pb-16">
+<div class="space-y-8">
     <header class="flex flex-col justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
         <div>
             <h1 class="text-2xl font-bold text-[#2058B2]">Dashboard Rekrutmen Asisten</h1>
             <p class="mt-1 text-sm text-gray-500">Ringkasan pengumuman, pendaftar, dan timesheet berdasarkan data tersimpan.</p>
         </div>
-        <a href="{{ route('dosen.lowongan.create') }}" class="rounded-xl bg-[#2058B2] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
+        <a href="{{ route('dosen.lowongan.index', ['buat' => 1]) }}" class="rounded-xl bg-[#2058B2] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
             + Buat pengumuman
         </a>
     </header>

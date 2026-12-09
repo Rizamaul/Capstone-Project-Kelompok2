@@ -97,6 +97,34 @@ class DosenLowonganControllerTest extends TestCase
         $this->assertModelExists($lowongan);
     }
 
+    public function test_kelola_lowongan_page_renders_create_modal_and_removes_sidebar_create_link(): void
+    {
+        $response = $this->get('/dosen/lowongan');
+
+        $response->assertOk()
+            ->assertDontSee('Buat Lowongan baru')
+            ->assertDontSee('Status pendaftaran')
+            ->assertSee('Buat Lowongan Asisten Praktikum')
+            ->assertSee(route('dosen.lowongan.store'));
+
+        // Creating a lowongan without sending status defaults it to open (status_aktif = true)
+        $this->post('/dosen/lowongan', [
+            'nama' => 'Keamanan Jaringan',
+            'kode' => 'KJ301',
+            'sks' => 3,
+            'kuota' => 2,
+            'jadwal' => 'Kamis, 08.00 - 11.00 WIB',
+            'tenggat' => now()->addWeek()->toDateString(),
+            'syarat' => 'Nilai B.',
+            'deskripsi' => 'Asistensi keamanan jaringan.',
+        ])->assertRedirect('/dosen/lowongan');
+
+        $this->assertDatabaseHas('pengumuman', [
+            'mata_kuliah' => 'Keamanan Jaringan',
+            'status_aktif' => true,
+        ]);
+    }
+
     private function createLowongan(): Pengumuman
     {
         return Pengumuman::query()->create([

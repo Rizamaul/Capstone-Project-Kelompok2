@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Dosen\DashboardController as DosenDashboard;
+use App\Http\Controllers\Dosen\KelolaKerjaController as DosenKelolaKerja;
 use App\Http\Controllers\Dosen\LowonganController as DosenLowongan;
 use App\Http\Controllers\Dosen\PendaftaranController as DosenPendaftaran;
 use App\Http\Controllers\Dosen\TimesheetController as DosenTimesheet;
 use App\Http\Controllers\Mahasiswa\DashboardController as MahasiswaDashboard;
+use App\Http\Controllers\Mahasiswa\KelolaKerjaController as MahasiswaKelolaKerja;
 use App\Http\Controllers\Mahasiswa\LowonganController as MahasiswaLowongan;
 use App\Http\Controllers\Mahasiswa\PendaftaranController as MahasiswaPendaftaran;
 use App\Http\Controllers\Mahasiswa\StatusController as MahasiswaStatus;
@@ -20,12 +22,23 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('development.role-picker'))->name('home');
 
-Route::get('/dashboard', fn () => view('dashboard'))
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
+Route::get('/dashboard', function () {
+    $user = auth()->user();
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    if ($user?->isDosen()) {
+        return redirect()->route('dosen.dashboard');
+    }
+
+    if ($user?->isMahasiswa()) {
+        return redirect()->route('mahasiswa.dashboard');
+    }
+
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware(app()->environment('production') ? ['auth'] : [])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
@@ -89,6 +102,18 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function () {
 
     Route::put('/timesheet/{timesheet}', [MahasiswaTimesheet::class, 'update'])
         ->name('timesheet.update');
+
+    Route::get('/kelola-kerja', [MahasiswaKelolaKerja::class, 'index'])
+        ->name('kelola-kerja.index');
+
+    Route::get('/kelola-kerja/{lowongan}', [MahasiswaKelolaKerja::class, 'show'])
+        ->name('kelola-kerja.show');
+
+    Route::post('/kelola-kerja/{lowongan}/timesheet', [MahasiswaKelolaKerja::class, 'storeTimesheet'])
+        ->name('kelola-kerja.timesheet.store');
+
+    Route::get('/pembayaran/{pembayaran}/bukti', [MahasiswaKelolaKerja::class, 'showBukti'])
+        ->name('pembayaran.bukti');
 });
 
 /*
@@ -170,4 +195,19 @@ Route::prefix('dosen')->name('dosen.')->group(function () {
 
     Route::patch('/timesheet/approve-pending', [DosenTimesheet::class, 'approvePending'])
         ->name('timesheet.approve-pending');
+
+    Route::get('/kelola-kerja', [DosenKelolaKerja::class, 'index'])
+        ->name('kelola-kerja.index');
+
+    Route::get('/kelola-kerja/{lowongan}', [DosenKelolaKerja::class, 'show'])
+        ->name('kelola-kerja.show');
+
+    Route::patch('/kelola-kerja/{lowongan}/approve-pending', [DosenKelolaKerja::class, 'approvePending'])
+        ->name('kelola-kerja.approve-pending');
+
+    Route::post('/kelola-kerja/{lowongan}/pembayaran', [DosenKelolaKerja::class, 'storePembayaran'])
+        ->name('kelola-kerja.pembayaran.store');
+
+    Route::get('/pembayaran/{pembayaran}/bukti', [DosenKelolaKerja::class, 'showBukti'])
+        ->name('pembayaran.bukti');
 });
