@@ -80,13 +80,41 @@ class PendaftaranStorageAndListTest extends TestCase
     public function test_dosen_can_list_pendaftar(): void
     {
         $pendaftaran = $this->createPendaftaran();
+        $lowongan = $pendaftaran->lowongan;
+        $otherPendaftaran = $this->createPendaftaran([
+            'lowongan_id' => $lowongan->id,
+            'nama' => 'Mahasiswa Penguji Kedua',
+            'nim' => '202600002',
+        ]);
+        $emptyLowongan = $this->createLowongan(['mata_kuliah' => 'Kalkulus Lanjut']);
 
         $response = $this->getAsDosen('/dosen/pendaftar');
 
         $response->assertOk()
+            ->assertSee($lowongan->mata_kuliah)
+            ->assertSee($emptyLowongan->mata_kuliah)
+            ->assertSee('2 pendaftar')
+            ->assertSee('Lihat Pendaftar')
             ->assertSee($pendaftaran->nama)
-            ->assertSee('Mahasiswa memiliki performa akademik baik')
-            ->assertDontSee('Peninjauan Berkas Lengkap');
+            ->assertSee($otherPendaftaran->nama)
+            ->assertSee('x-show="selectedJobId === '.$lowongan->id.'"', false);
+    }
+
+    public function test_dosen_can_search_jobs_by_applicant_and_modal_still_lists_every_applicant(): void
+    {
+        $firstPendaftaran = $this->createPendaftaran();
+        $secondPendaftaran = $this->createPendaftaran([
+            'lowongan_id' => $firstPendaftaran->lowongan_id,
+            'nama' => 'Mahasiswa Lain',
+            'nim' => '202600002',
+        ]);
+
+        $response = $this->getAsDosen('/dosen/pendaftar?q=Mahasiswa+Penguji');
+
+        $response->assertOk()
+            ->assertSee($firstPendaftaran->lowongan->mata_kuliah)
+            ->assertSee($firstPendaftaran->nama)
+            ->assertSee($secondPendaftaran->nama);
     }
 
     public function test_dosen_can_view_pendaftaran_show_page_with_details_and_pdf(): void
@@ -109,7 +137,10 @@ class PendaftaranStorageAndListTest extends TestCase
     public function test_dosen_can_only_list_and_manage_applications_for_their_own_lowongan(): void
     {
         $otherDosen = User::factory()->create(['role' => 'dosen']);
-        $foreignLowongan = $this->createLowongan(['dosen_id' => $otherDosen->id]);
+        $foreignLowongan = $this->createLowongan([
+            'dosen_id' => $otherDosen->id,
+            'mata_kuliah' => 'Lowongan Dosen Lain',
+        ]);
         $foreignApplication = $this->createPendaftaran([
             'lowongan_id' => $foreignLowongan->id,
             'nama' => 'Pelamar Milik Dosen Lain',
@@ -117,7 +148,8 @@ class PendaftaranStorageAndListTest extends TestCase
 
         $this->getAsDosen('/dosen/pendaftar')
             ->assertOk()
-            ->assertDontSee('Pelamar Milik Dosen Lain');
+            ->assertDontSee('Pelamar Milik Dosen Lain')
+            ->assertDontSee($foreignLowongan->mata_kuliah);
 
         $this->getAsDosen('/dosen/pendaftar/'.$foreignApplication->id)->assertNotFound();
         $this->postAsDosen('/dosen/pendaftar/'.$foreignApplication->id.'/verifikasi-berkas', [

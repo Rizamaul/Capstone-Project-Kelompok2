@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Pendaftaran;
 use App\Models\Pengumuman;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,26 +23,43 @@ class PendaftaranController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
 
-        $pendaftarans = Pendaftaran::query()
-            ->whereHas('lowongan', fn ($query) => $query->where('dosen_id', auth()->id()))
-            ->with(['lowongan', 'mahasiswa'])
-            ->when($q !== '', function ($query) use ($q): void {
-                $query->where(function ($subQuery) use ($q): void {
-                    $subQuery->where('nama', 'like', "%{$q}%")
-                        ->orWhere('nim', 'like', "%{$q}%")
-                        ->orWhere('motivasi', 'like', "%{$q}%")
-                        ->orWhereHas('lowongan', fn ($lowonganQuery) => $lowonganQuery
-                            ->where('mata_kuliah', 'like', "%{$q}%")
-                            ->orWhere('kode', 'like', "%{$q}%"))
-                        ->orWhereHas('mahasiswa', fn ($userQuery) => $userQuery
-                            ->where('name', 'like', "%{$q}%")
-                            ->orWhere('email', 'like', "%{$q}%"));
+        $lowongans = Pengumuman::query()
+            ->where('dosen_id', auth()->id())
+            ->when($q !== '', function (Builder $query) use ($q): void {
+                $query->where(function (Builder $subQuery) use ($q): void {
+                    $subQuery->where('mata_kuliah', 'like', "%{$q}%")
+                        ->orWhere('kode', 'like', "%{$q}%")
+                        ->orWhereHas('pendaftarans', function (Builder $applicantQuery) use ($q): void {
+                            $applicantQuery->where(function (Builder $detailsQuery) use ($q): void {
+                                $detailsQuery->where('nama', 'like', "%{$q}%")
+                                    ->orWhere('nim', 'like', "%{$q}%")
+                                    ->orWhere('motivasi', 'like', "%{$q}%")
+                                    ->orWhereHas('mahasiswa', fn (Builder $userQuery) => $userQuery
+                                        ->where('name', 'like', "%{$q}%")
+                                        ->orWhere('email', 'like', "%{$q}%"));
+                            });
+                        });
                 });
             })
-            ->latest()
+            ->withCount('pendaftarans')
+            ->with([
+                'pendaftarans' => function (HasMany $query): void {
+                    $query->select([
+                        'id',
+                        'lowongan_id',
+                        'user_id',
+                        'nama',
+                        'nim',
+                        'status',
+                    ])
+                        ->with('mahasiswa:id,name,email')
+                        ->latest();
+                },
+            ])
+            ->latest('id')
             ->get();
 
-        return view('dosen.pendaftar.index', compact('pendaftarans'));
+        return view('dosen.pendaftar.index', compact('lowongans'));
     }
 
     public function show(Pendaftaran $pendaftaran): View

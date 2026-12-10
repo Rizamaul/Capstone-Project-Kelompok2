@@ -19,6 +19,7 @@
     }
 
     .portal-sidebar[data-collapsed="true"] .portal-sidebar-brand,
+    .portal-sidebar[data-collapsed="true"] .portal-sidebar-label,
     .portal-sidebar[data-collapsed="true"] > div:first-child > div:first-child > a {
         display: none;
     }
