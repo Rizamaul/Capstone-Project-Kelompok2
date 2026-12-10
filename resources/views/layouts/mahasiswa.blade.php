@@ -12,18 +12,26 @@
 <body class="bg-[#F8F9FA] font-sans antialiased text-gray-800 overflow-x-hidden">
 
     <!-- Container Utama Full Screen -->
-    <div class="flex min-h-screen w-full relative">
+    <div class="flex min-h-screen w-full relative" x-data="{ sidebarOpen: false, sidebarCollapsed: false }" @keydown.escape.window="sidebarOpen = false">
 
         <!-- SIDEBAR KIRI -->
-        <aside class="w-[260px] bg-white border-r border-gray-200 fixed inset-y-0 left-0 z-30 flex flex-col justify-between p-6">
+        <button type="button" x-show="sidebarOpen" x-cloak x-transition.opacity @click="sidebarOpen = false" aria-label="Tutup menu" class="fixed inset-0 z-20 bg-gray-900/40 md:hidden"></button>
+        <aside id="portal-sidebar" :data-collapsed="sidebarCollapsed" :class="{ 'translate-x-0': sidebarOpen, 'md:w-20': sidebarCollapsed, 'md:w-[260px]': !sidebarCollapsed }" class="portal-sidebar fixed inset-y-0 left-0 z-30 flex w-[260px] -translate-x-full flex-col justify-between border-r border-gray-200 bg-white p-5 transition-[width,transform] duration-300 ease-in-out md:translate-x-0 md:p-6">
             <div>
                 <!-- Logo & Brand Universitas Pertamina -->
-                <div class="flex items-center gap-3 mb-8">
-                    <img src="{{ asset('images/logo-uper.svg') }}" alt="Logo UPER" class="w-12 h-10 object-contain">
-                    <div>
-                        <h1 class="text-base font-bold text-gray-900 tracking-tight leading-none">ASISTIN</h1>
-                        <p class="text-[10px] text-gray-400 font-semibold tracking-wider mt-1">PORTAL MAHASISWA</p>
-                    </div>
+                <div class="mb-8 flex items-center justify-between gap-3">
+                    <a href="{{ route('mahasiswa.dashboard') }}" class="flex min-w-0 items-center gap-3">
+                        <img src="{{ asset('images/logo-uper.svg') }}" alt="Logo UPER" class="w-12 h-10 object-contain">
+                        <div class="portal-sidebar-brand">
+                            <h1 class="text-base font-bold text-gray-900 tracking-tight leading-none">ASISTIN</h1>
+                            <p class="text-[10px] text-gray-400 font-semibold tracking-wider mt-1">PORTAL MAHASISWA</p>
+                        </div>
+                    </a>
+                    <button type="button" @click="sidebarCollapsed = !sidebarCollapsed" :aria-label="sidebarCollapsed ? 'Luaskan sidebar' : 'Ciutkan sidebar'" class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-[#1E5EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E5EFF] md:flex">
+                        <svg class="h-5 w-5 transition-transform duration-300" :class="{ 'rotate-180': sidebarCollapsed }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
                 </div>
 
                 <!-- Navigasi Menu -->
@@ -37,38 +45,42 @@
 
                     <!-- Dashboard -->
                     <a href="{{ route('mahasiswa.dashboard') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isDashboard ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                       aria-label="Dashboard"
+                       class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 hover:translate-x-0.5 {{ $isDashboard ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
                         <svg class="w-5 h-5 {{ $isDashboard ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
                         </svg>
-                        <span>Dashboard</span>
+                        <span class="portal-sidebar-label">Dashboard</span>
                     </a>
 
                     <!-- Pengumuman -->
                     <a href="{{ route('mahasiswa.lowongan.index') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isPengumuman ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                       aria-label="Pengumuman"
+                       class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 hover:translate-x-0.5 {{ $isPengumuman ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
                         <svg class="w-5 h-5 {{ $isPengumuman ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span>Pengumuman</span>
+                        <span class="portal-sidebar-label">Pengumuman</span>
                     </a>
 
                     <!-- Status Pendaftaran -->
                     <a href="{{ route('mahasiswa.status') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isStatus ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                       aria-label="Status Pendaftaran"
+                       class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 hover:translate-x-0.5 {{ $isStatus ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
                         <svg class="w-5 h-5 {{ $isStatus ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        <span>Status Pendaftaran</span>
+                        <span class="portal-sidebar-label">Status Pendaftaran</span>
                     </a>
 
                     <!-- Kelola Kerja -->
                     <a href="{{ route('mahasiswa.kelola-kerja.index') }}" 
-                       class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors {{ $isKelolaKerja ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
+                       aria-label="Kelola Kerja"
+                       class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 hover:translate-x-0.5 {{ $isKelolaKerja ? 'bg-[#EBF3FF] text-[#1E5EFF]' : 'text-gray-600 hover:bg-gray-50' }}">
                         <svg class="w-5 h-5 {{ $isKelolaKerja ? 'text-[#1E5EFF]' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        <span>Kelola Kerja</span>
+                        <span class="portal-sidebar-label">Kelola Kerja</span>
                     </a>
                 </nav>
             </div>
@@ -77,11 +89,11 @@
             <div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" aria-label="Log Out" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors text-left">
+                    <button type="submit" aria-label="Log Out" class="portal-sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors text-left">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                         </svg>
-                        <span>Log Out</span>
+                        <span class="portal-sidebar-label">Log Out</span>
                         <span class="sr-only">Keluar</span>
                     </button>
                 </form>
@@ -89,13 +101,16 @@
         </aside>
 
         <!-- AREA KONTEN (KANAN) -->
-        <div class="flex-1 ml-[260px] flex flex-col min-h-screen">
+        <div :class="{ 'md:ml-20': sidebarCollapsed, 'md:ml-[260px]': !sidebarCollapsed }" class="ml-0 flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-in-out md:ml-[260px]">
             
             <!-- TOP BAR HEADER -->
-            <header class="h-20 bg-white border-b border-gray-200 sticky top-0 z-40 px-8 flex items-center justify-between gap-4">
+            <header class="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-6 md:h-20 md:px-8">
+                <button type="button" @click="sidebarOpen = true" aria-label="Buka menu" aria-controls="portal-sidebar" :aria-expanded="sidebarOpen" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E5EFF] md:hidden">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
                 
                 <!-- Badge Semester -->
-                <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-[#EDF5FF] text-[#2058B2] text-xs font-semibold rounded-xl">
+                <div class="hidden shrink-0 items-center gap-2 rounded-xl bg-[#EDF5FF] px-3.5 py-2 text-xs font-semibold text-[#2058B2] sm:inline-flex">
                     <span class="w-2 h-2 rounded-full bg-[#1E5EFF]"></span>
                     <span>Semester Ganjil 2026</span>
                 </div>
@@ -109,7 +124,7 @@
                         default => route('mahasiswa.lowongan.index'),
                     };
                 @endphp
-                <form action="{{ $mahasiswaSearchAction }}" method="GET" class="flex-1 max-w-xl">
+                <form action="{{ $mahasiswaSearchAction }}" method="GET" class="min-w-0 flex-1 max-w-xl">
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -125,7 +140,7 @@
                 </form>
 
                 <!-- Profile & Notifications -->
-                <div class="flex items-center gap-5">
+                <div class="flex shrink-0 items-center gap-3 sm:gap-5">
                     <!-- Bell Icon with notification popover -->
                     @php
                         $hasMahasiswaNotif = !empty($mahasiswaNotifications);
@@ -210,7 +225,7 @@
             </header>
 
             <!-- ISI KONTEN UTAMA -->
-            <main class="flex-1 p-8">
+            <main class="portal-page-enter min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
                 @if(session('success'))
                     <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800 flex items-center justify-between">
                         <span>{{ session('success') }}</span>

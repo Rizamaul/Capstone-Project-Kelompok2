@@ -8,6 +8,46 @@
     display: none !important;
 }
 
+.portal-page-enter {
+    animation: portal-page-enter 280ms ease-out both;
+}
+
+@media (min-width: 768px) {
+    .portal-sidebar[data-collapsed="true"] {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    .portal-sidebar[data-collapsed="true"] .portal-sidebar-brand,
+    .portal-sidebar[data-collapsed="true"] > div:first-child > div:first-child > a {
+        display: none;
+    }
+
+    .portal-sidebar[data-collapsed="true"] > div:first-child > div:first-child,
+    .portal-sidebar[data-collapsed="true"] nav a,
+    .portal-sidebar[data-collapsed="true"] .portal-sidebar-link {
+        justify-content: center;
+    }
+
+    .portal-sidebar[data-collapsed="true"] nav a,
+    .portal-sidebar[data-collapsed="true"] .portal-sidebar-link {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+}
+
+@keyframes portal-page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .picker-orb {
     animation: picker-drift 12s ease-in-out infinite;
 }
