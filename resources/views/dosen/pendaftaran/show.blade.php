@@ -162,7 +162,7 @@
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-gray-500">Metode:</span>
-                            <span class="font-bold text-gray-900">{{ $pendaftaran->metode_wawancara === 'online' ? 'Daring' : ($pendaftaran->metode_wawancara === 'langsung' ? 'Tatap muka' : 'Belum dicatat') }}</span>
+                            <span class="font-bold text-gray-900">{{ $pendaftaran->metode_wawancara === 'online' ? 'Daring' : ($pendaftaran->metode_wawancara === 'langsung' ? 'Luring' : 'Belum dicatat') }}</span>
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-gray-500">Lokasi / Ruang:</span>
@@ -186,8 +186,8 @@
                                 <label for="metode_wawancara" class="mb-1 block text-xs font-bold text-gray-700">Metode Wawancara</label>
                                 <select id="metode_wawancara" name="metode_wawancara" required class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs">
                                     <option value="">Pilih metode</option>
-                                    <option value="langsung" @selected(old('metode_wawancara', $pendaftaran->metode_wawancara) === 'langsung')>Tatap muka</option>
                                     <option value="online" @selected(old('metode_wawancara', $pendaftaran->metode_wawancara) === 'online')>Daring</option>
+                                    <option value="langsung" @selected(old('metode_wawancara', $pendaftaran->metode_wawancara) === 'langsung')>Luring</option>
                                 </select>
                             </div>
                             <div>

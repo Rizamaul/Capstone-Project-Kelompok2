@@ -140,7 +140,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <span class="text-gray-500">Metode:</span>
                             <span class="font-bold text-gray-900 text-right">
-                                {{ $pendaftaran['metode_wawancara'] === 'online' ? 'Daring' : ($pendaftaran['metode_wawancara'] === 'langsung' ? 'Tatap muka' : 'Belum dicatat') }}
+                                {{ $pendaftaran['metode_wawancara'] === 'online' ? 'Daring' : ($pendaftaran['metode_wawancara'] === 'langsung' ? 'Luring' : 'Belum dicatat') }}
                             </span>
                         </div>
                         <div class="flex items-start justify-between gap-2">
