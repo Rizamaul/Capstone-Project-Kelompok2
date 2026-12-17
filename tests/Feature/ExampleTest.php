@@ -37,9 +37,19 @@ class ExampleTest extends TestCase
     {
         $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
         $this->actingAs($mahasiswa)->get('/dosen/dashboard')->assertForbidden();
+        $this->actingAs($mahasiswa)->get('/mahasiswa/dashboard')
+            ->assertOk()
+            ->assertSee('x-data="portalLayout"', false)
+            ->assertSee('handleSidebarClick($event)', false)
+            ->assertDontSee('Buka atau tutup sidebar', false);
 
         $dosen = User::factory()->create(['role' => 'dosen']);
         $this->actingAs($dosen)->get('/mahasiswa/dashboard')->assertForbidden();
+        $this->actingAs($dosen)->get('/dosen/dashboard')
+            ->assertOk()
+            ->assertSee('x-data="portalLayout"', false)
+            ->assertSee('handleSidebarClick($event)', false)
+            ->assertDontSee('Buka atau tutup sidebar', false);
     }
 
     public function test_role_notifications_popover_renders_for_dosen_and_mahasiswa(): void

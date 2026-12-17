@@ -65,8 +65,8 @@ class ProfileController extends Controller
         $user = $this->resolveUser($request);
         $validated = $request->validated();
 
-        $nomorRekening = $validated['nomor_rekening'] ?? null;
-        $namaBank = $validated['nama_bank'] ?? ($nomorRekening ? 'BNI' : null);
+        $nomorRekening = $user->isDosen() ? null : ($validated['nomor_rekening'] ?? null);
+        $namaBank = $user->isDosen() ? null : ($validated['nama_bank'] ?? ($nomorRekening ? 'BNI' : null));
 
         $user->fill([
             'name' => $validated['name'],

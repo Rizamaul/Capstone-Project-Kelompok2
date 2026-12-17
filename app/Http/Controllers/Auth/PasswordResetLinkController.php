@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -37,9 +38,26 @@ class PasswordResetLinkController extends Controller
             $request->only('email')
         );
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        if ($status !== Password::RESET_LINK_SENT) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => __($status)]);
+        }
+
+        $redirect = back()->with('status', __($status));
+
+        // When running locally with the log mail driver (no real SMTP server), surface a one-click reset URL.
+        if (app()->isLocal() && config('mail.default') === 'log') {
+            $user = User::query()->where('email', $request->string('email')->toString())->first();
+            if ($user) {
+                $token = Password::broker()->createToken($user);
+                $redirect->with('local_reset_url', route('password.reset', [
+                    'token' => $token,
+                    'email' => $user->email,
+                ]));
+            }
+        }
+
+        return $redirect;
     }
 }

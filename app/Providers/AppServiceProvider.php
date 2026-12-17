@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\PembayaranHonor;
 use App\Models\Pendaftaran;
 use App\Models\Timesheet;
 use Illuminate\Support\Facades\View;
@@ -116,6 +117,29 @@ class AppServiceProvider extends ServiceProvider
                     'timestamp' => $ts->updated_at?->timestamp ?? 0,
                     'url' => route('mahasiswa.timesheet.show', $ts->id),
                     'type' => $isApproved ? 'success' : 'danger',
+                ]);
+            }
+
+            $paidHonors = PembayaranHonor::query()
+                ->with('lowongan')
+                ->where('asisten_id', auth()->id())
+                ->latest('tanggal_bayar')
+                ->latest('id')
+                ->take(5)
+                ->get();
+
+            foreach ($paidHonors as $pay) {
+                $mk = $pay->lowongan?->mata_kuliah ?? 'Asistensi Praktikum';
+                $nominal = number_format((int) $pay->total_honor, 0, ',', '.');
+                $timestamp = $pay->updated_at?->timestamp ?? $pay->tanggal_bayar?->timestamp ?? 0;
+
+                $notifications->push([
+                    'title' => 'Honor Telah Dibayarkan',
+                    'message' => "Honor {$mk} ({$pay->periode}) sebesar Rp {$nominal} sudah dibayarkan.",
+                    'time' => $pay->updated_at?->diffForHumans() ?? ($pay->tanggal_bayar?->translatedFormat('d M Y') ?? 'Baru saja'),
+                    'timestamp' => $timestamp,
+                    'url' => route('mahasiswa.kelola-kerja.show', ['lowongan' => $pay->lowongan_id, 'tab' => 'honor']),
+                    'type' => 'success',
                 ]);
             }
 

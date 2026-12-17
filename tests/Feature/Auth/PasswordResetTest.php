@@ -70,4 +70,22 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_local_log_mailer_surfaces_reset_link_in_session(): void
+    {
+        $user = User::factory()->create();
+
+        app()->detectEnvironment(fn () => 'local');
+        config()->set('mail.default', 'log');
+
+        $response = $this->withSession(['_token' => 'csrf-token'])
+            ->from('/forgot-password')
+            ->post('/forgot-password', [
+                '_token' => 'csrf-token',
+                'email' => $user->email,
+            ]);
+
+        $response->assertRedirect('/forgot-password')
+            ->assertSessionHas('local_reset_url');
+    }
 }

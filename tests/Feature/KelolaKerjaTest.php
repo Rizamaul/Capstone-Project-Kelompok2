@@ -220,7 +220,13 @@ class KelolaKerjaTest extends TestCase
             ])
             ->assertSessionHasErrors('timesheet_ids');
 
-        // Authorized assistant can download/view payment proof; other users receive 403
+        // Authorized assistant sees Honor Telah Dibayarkan notification & can download/view payment proof
+        $this->actingAs($asisten)
+            ->get('/mahasiswa/dashboard')
+            ->assertOk()
+            ->assertSee('Honor Telah Dibayarkan')
+            ->assertSee('Rp 150.000');
+
         $this->actingAs($asisten)
             ->get('/mahasiswa/pembayaran/'.$pembayaran->id.'/bukti')
             ->assertOk();

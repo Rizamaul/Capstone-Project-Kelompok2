@@ -5,7 +5,7 @@
     <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold text-[#2058B2]">Pendaftar Asisten Praktikum</h1>
-            <p class="mt-1 text-sm text-gray-500">Pilih lowongan untuk melihat dan meninjau para pendaftarnya.</p>
+            <p class="mt-1 text-sm text-gray-500">Pilih mata kuliah untuk melihat mahasiswa yang mendaftar, lalu klik baris mahasiswa untuk membuka detailnya.</p>
         </div>
         @if(request('q'))
             <a href="{{ route('dosen.pendaftar.index') }}" class="text-xs font-semibold text-[#1E5EFF] hover:underline">
@@ -27,92 +27,112 @@
         </div>
     @endif
 
-    @forelse($lowongans as $lowongan)
-        <article class="mb-4 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-[#1E5EFF] hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-lg font-bold text-gray-900">{{ $lowongan->mata_kuliah }}</h2>
-                    <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $lowongan->status_aktif ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600' }}">
-                        {{ $lowongan->status_aktif ? 'Dibuka' : 'Ditutup' }}
-                    </span>
-                </div>
-                <p class="mt-1 text-sm text-gray-500">Kode {{ $lowongan->kode }} · {{ $lowongan->semester ?? 'Semester tidak ditentukan' }}</p>
-                <p class="mt-2 text-sm font-medium text-gray-700">{{ $lowongan->pendaftarans_count }} pendaftar</p>
-            </div>
-            <button type="button"
-                    @click="selectedJobId = {{ $lowongan->id }}"
-                    aria-label="Lihat pendaftar {{ $lowongan->mata_kuliah }}"
-                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1E5EFF] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E5EFF]">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.824-1M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.824-1M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                </svg>
-                Lihat Pendaftar
-            </button>
-        </article>
-    @empty
-        <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
-            <h2 class="font-bold text-gray-900">Belum ada lowongan</h2>
-            <p class="mt-2 text-sm text-gray-500">Lowongan yang Anda buat akan tampil di sini.</p>
-        </div>
-    @endforelse
-
-    @foreach($lowongans as $lowongan)
-        <div x-show="selectedJobId === {{ $lowongan->id }}"
-             x-cloak
-             x-transition.opacity
-             @click.self="selectedJobId = null"
-             class="fixed inset-0 z-[60] flex items-center justify-center bg-gray-900/50 p-4">
-            <section role="dialog"
-                     aria-modal="true"
-                     aria-labelledby="applicants-modal-title-{{ $lowongan->id }}"
-                     class="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-                <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-gray-200 bg-white p-5 sm:p-6">
+    <div class="space-y-4">
+        @forelse($lowongans as $lowongan)
+            <section class="overflow-hidden rounded-2xl border bg-white shadow-xs transition-all"
+                     :class="selectedJobId === {{ $lowongan->id }} ? 'border-[#1E5EFF] shadow-md' : 'border-gray-200 hover:border-[#1E5EFF]/70'">
+                <!-- Baris / Kartu Mata Kuliah (Klik untuk tampilkan pendaftar) -->
+                <button type="button"
+                        @click="selectedJobId = selectedJobId === {{ $lowongan->id }} ? null : {{ $lowongan->id }}"
+                        :aria-expanded="selectedJobId === {{ $lowongan->id }} ? 'true' : 'false'"
+                        aria-label="Lihat pendaftar {{ $lowongan->mata_kuliah }}"
+                        class="flex w-full cursor-pointer flex-col gap-3 p-5 text-left transition-colors hover:bg-blue-50/25 sm:flex-row sm:items-center sm:justify-between">
                     <div class="min-w-0">
-                        <h2 id="applicants-modal-title-{{ $lowongan->id }}" class="text-lg font-bold text-gray-900 sm:text-xl">
-                            Pendaftar — {{ $lowongan->mata_kuliah }}
-                        </h2>
-                        <p class="mt-1 text-sm text-gray-500">{{ $lowongan->pendaftarans_count }} pendaftar untuk lowongan ini</p>
-                    </div>
-                    <button type="button"
-                            @click="selectedJobId = null"
-                            aria-label="Tutup daftar pendaftar"
-                            class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E5EFF]">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                        </svg>
-                    </button>
-                </div>
-                <div class="space-y-3 p-5 sm:p-6">
-                    @forelse($lowongan->pendaftarans as $pendaftaran)
-                        <article class="flex flex-col gap-3 rounded-xl border border-gray-200 p-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="font-semibold text-gray-900">{{ $pendaftaran->nama }}</h3>
-                                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $pendaftaran->status === 'menunggu' ? 'bg-amber-50 text-amber-700' : ($pendaftaran->status === 'disetujui' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700') }}">
-                                        {{ ucfirst($pendaftaran->status) }}
-                                    </span>
-                                </div>
-                                <p class="mt-1 text-sm text-gray-500">NIM {{ $pendaftaran->nim }}</p>
-                                @if($pendaftaran->mahasiswa)
-                                    <p class="mt-1 break-all text-xs text-gray-600">{{ $pendaftaran->mahasiswa->email }}</p>
-                                @else
-                                    <p class="mt-1 text-xs text-amber-700">Akun pelamar belum terhubung.</p>
-                                @endif
-                            </div>
-                            <a href="{{ route('dosen.pendaftar.show', $pendaftaran) }}"
-                               class="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#1E5EFF] px-3 py-2 text-sm font-semibold text-[#1E5EFF] transition hover:bg-blue-50">
-                                Tinjau Pendaftaran
-                            </a>
-                        </article>
-                    @empty
-                        <div class="rounded-xl border border-dashed border-gray-300 p-8 text-center">
-                            <p class="font-semibold text-gray-800">Belum ada pendaftar untuk lowongan ini.</p>
-                            <p class="mt-1 text-sm text-gray-500">Daftar ini akan terisi setelah mahasiswa mendaftar.</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-lg font-bold text-gray-900">{{ $lowongan->mata_kuliah }}</h2>
+                            <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $lowongan->status_aktif ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600' }}">
+                                {{ $lowongan->status_aktif ? 'Dibuka' : 'Ditutup' }}
+                            </span>
                         </div>
-                    @endforelse
+                        <p class="mt-1 text-sm text-gray-500">Kode {{ $lowongan->kode }} · {{ $lowongan->semester ?? 'Semester tidak ditentukan' }}</p>
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-3">
+                        <span class="rounded-xl bg-[#EDF5FF] px-3 py-1.5 text-xs font-bold text-[#1E5EFF]">
+                            {{ $lowongan->pendaftarans_count }} pendaftar
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E5EFF]">
+                            <span x-text="selectedJobId === {{ $lowongan->id }} ? 'Tutup Daftar' : 'Lihat Pendaftar'">Lihat Pendaftar</span>
+                            <svg :class="selectedJobId === {{ $lowongan->id }} ? 'rotate-180' : ''"
+                                 class="h-4 w-4 transition-transform duration-200"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 viewBox="0 0 24 24"
+                                 aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </button>
+
+                <!-- Daftar Mahasiswa Pendaftar (Muncul saat Mata Kuliah ditekan) -->
+                <div x-show="selectedJobId === {{ $lowongan->id }}"
+                     x-cloak
+                     x-transition
+                     class="border-t border-gray-100 bg-[#F8FAFC]">
+                    @if($lowongan->pendaftarans->isNotEmpty())
+                        <div class="hidden sm:grid grid-cols-12 gap-4 border-b border-gray-200/80 bg-[#F0F5FD] px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#1E5EFF]">
+                            <div class="col-span-5">Mahasiswa</div>
+                            <div class="col-span-3">NIM</div>
+                            <div class="col-span-2">Status</div>
+                            <div class="col-span-2 text-right">Detail</div>
+                        </div>
+
+                        <div class="divide-y divide-gray-200/70">
+                            @foreach($lowongan->pendaftarans as $pendaftaran)
+                                @php
+                                    $statusClass = match($pendaftaran->status) {
+                                        'disetujui' => 'bg-emerald-50 text-emerald-700',
+                                        'ditolak' => 'bg-red-50 text-red-700',
+                                        default => 'bg-amber-50 text-amber-700',
+                                    };
+                                @endphp
+                                <a href="{{ route('dosen.pendaftar.show', $pendaftaran) }}"
+                                   class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-2 sm:gap-4 px-5 py-3.5 transition-colors hover:bg-blue-50/70 cursor-pointer group">
+                                    <div class="sm:col-span-5 flex items-center gap-3 min-w-0">
+                                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-[#1E5EFF]">
+                                            {{ strtoupper(substr($pendaftaran->nama, 0, 1)) }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="truncate text-sm font-bold text-gray-900 group-hover:text-[#1E5EFF]">{{ $pendaftaran->nama }}</p>
+                                            @if($pendaftaran->mahasiswa)
+                                                <p class="truncate text-xs text-gray-500">{{ $pendaftaran->mahasiswa->email }}</p>
+                                            @else
+                                                <p class="text-xs text-amber-700">Akun pelamar belum terhubung.</p>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="sm:col-span-3 text-xs font-medium text-gray-600">
+                                        <span class="sm:hidden font-semibold text-gray-400">NIM: </span>{{ $pendaftaran->nim }}
+                                    </div>
+
+                                    <div class="sm:col-span-2">
+                                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClass }}">
+                                            {{ ucfirst($pendaftaran->status) }}
+                                        </span>
+                                    </div>
+
+                                    <div class="sm:col-span-2 text-right text-xs font-bold text-[#1E5EFF] group-hover:translate-x-0.5 transition-transform">
+                                        Lihat Detail →
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="p-8 text-center">
+                            <p class="font-semibold text-sm text-gray-800">Belum ada pendaftar untuk mata kuliah ini.</p>
+                            <p class="mt-1 text-xs text-gray-500">Daftar mahasiswa akan tampil di sini setelah ada yang mendaftar.</p>
+                        </div>
+                    @endif
                 </div>
             </section>
-        </div>
-    @endforeach
+        @empty
+            <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
+                <h2 class="font-bold text-gray-900">Belum ada lowongan</h2>
+                <p class="mt-2 text-sm text-gray-500">Lowongan yang Anda buat akan tampil di sini.</p>
+            </div>
+        @endforelse
+    </div>
 </div>
 @endsection

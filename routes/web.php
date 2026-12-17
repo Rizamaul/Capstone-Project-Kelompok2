@@ -136,9 +136,6 @@ Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->grou
     Route::get('/lowongan', [DosenLowongan::class, 'index'])
         ->name('lowongan.index');
 
-    Route::get('/lowongan/draft', [DosenLowongan::class, 'draft'])
-        ->name('lowongan.draft');
-
     Route::get('/lowongan/create', [DosenLowongan::class, 'create'])
         ->name('lowongan.create');
 

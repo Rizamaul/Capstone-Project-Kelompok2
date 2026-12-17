@@ -97,7 +97,8 @@ class PendaftaranStorageAndListTest extends TestCase
             ->assertSee('Lihat Pendaftar')
             ->assertSee($pendaftaran->nama)
             ->assertSee($otherPendaftaran->nama)
-            ->assertSee('x-show="selectedJobId === '.$lowongan->id.'"', false);
+            ->assertSee('x-show="selectedJobId === '.$lowongan->id.'"', false)
+            ->assertSee('href="'.route('dosen.pendaftar.show', $pendaftaran).'"', false);
     }
 
     public function test_dosen_can_search_jobs_by_applicant_and_modal_still_lists_every_applicant(): void

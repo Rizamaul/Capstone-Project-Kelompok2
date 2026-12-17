@@ -36,6 +36,29 @@ Alpine.data('notifBell', () => ({
     },
 }));
 
+Alpine.data('portalLayout', () => ({
+    sidebarCollapsed: false,
+    init() {
+        try {
+            this.sidebarCollapsed = localStorage.getItem('asistin_sidebar_collapsed') === '1';
+        } catch {
+            this.sidebarCollapsed = false;
+        }
+    },
+    toggleCollapse() {
+        this.sidebarCollapsed = !this.sidebarCollapsed;
+        try {
+            localStorage.setItem('asistin_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0');
+        } catch {}
+    },
+    handleSidebarClick(event) {
+        if (event.target.closest('nav a, button, form')) {
+            return;
+        }
+        this.toggleCollapse();
+    },
+}));
+
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-datepicker="date"]').forEach((el) => {
         flatpickr(el, {

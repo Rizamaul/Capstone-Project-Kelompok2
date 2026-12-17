@@ -117,7 +117,8 @@ class ProfileTest extends TestCase
         $this->actingAs($user)
             ->get('/profile/edit?portal=mahasiswa')
             ->assertOk()
-            ->assertSee('Informasi Data Diri');
+            ->assertSee('Informasi Data Diri')
+            ->assertDontSee('Nomor Rekening BNI');
 
         $this->actingAs($user)
             ->patch('/profile', [
@@ -126,8 +127,6 @@ class ProfileTest extends TestCase
                 'nim_nip' => '198801012015049999',
                 'program_studi' => 'Ilmu Komputer',
                 'no_hp' => '081299990000',
-                'nama_bank' => 'BNI',
-                'nomor_rekening' => '1234567890',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
@@ -139,10 +138,34 @@ class ProfileTest extends TestCase
         $this->assertSame('Ilmu Komputer', $user->program_studi);
         $this->assertSame('081299990000', $user->no_hp);
         $this->assertSame('081299990000', $user->phone);
-        $this->assertSame('BNI', $user->nama_bank);
-        $this->assertSame('1234567890', $user->nomor_rekening);
+        $this->assertNull($user->nama_bank);
+        $this->assertNull($user->nomor_rekening);
 
         $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertDontSee('Nama Bank')
+            ->assertDontSee('Nomor Rekening');
+
+        $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+
+        $this->actingAs($mahasiswa)
+            ->get('/profile/edit')
+            ->assertOk()
+            ->assertSee('Nomor Rekening BNI');
+
+        $this->actingAs($mahasiswa)
+            ->patch('/profile', [
+                'name' => $mahasiswa->name,
+                'email' => $mahasiswa->email,
+                'program_studi' => 'Ilmu Komputer',
+                'nama_bank' => 'BNI',
+                'nomor_rekening' => '1234567890',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->actingAs($mahasiswa)
             ->get('/profile')
             ->assertOk()
             ->assertSee('BNI')

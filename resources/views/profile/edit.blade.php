@@ -158,37 +158,39 @@
                     @enderror
                 </div>
 
-                {{-- Nama Bank --}}
-                <div>
-                    <label for="nama_bank" class="block text-xs font-bold text-gray-700">Nama Bank</label>
-                    <select id="nama_bank"
-                            name="nama_bank"
-                            class="mt-1.5 w-full rounded-xl border-gray-200 bg-gray-50 text-sm font-medium text-gray-800 focus:border-[#1E5EFF] focus:ring-blue-500/20">
-                        <option value="BNI" @selected(old('nama_bank', $user->nama_bank ?: 'BNI') === 'BNI')>
-                            BNI (Bank Negara Indonesia)
-                        </option>
-                    </select>
-                    <p class="mt-1 text-[11px] text-gray-400">Saat ini pembayaran honor hanya menggunakan rekening Bank BNI.</p>
-                    @error('nama_bank')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                @unless($isDosen)
+                    {{-- Nama Bank --}}
+                    <div>
+                        <label for="nama_bank" class="block text-xs font-bold text-gray-700">Nama Bank</label>
+                        <select id="nama_bank"
+                                name="nama_bank"
+                                class="mt-1.5 w-full rounded-xl border-gray-200 bg-gray-50 text-sm font-medium text-gray-800 focus:border-[#1E5EFF] focus:ring-blue-500/20">
+                            <option value="BNI" @selected(old('nama_bank', $user->nama_bank ?: 'BNI') === 'BNI')>
+                                BNI (Bank Negara Indonesia)
+                            </option>
+                        </select>
+                        <p class="mt-1 text-[11px] text-gray-400">Saat ini pembayaran honor hanya menggunakan rekening Bank BNI.</p>
+                        @error('nama_bank')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                {{-- Nomor Rekening --}}
-                <div>
-                    <label for="nomor_rekening" class="block text-xs font-bold text-gray-700">Nomor Rekening BNI</label>
-                    <input id="nomor_rekening"
-                           name="nomor_rekening"
-                           type="text"
-                           inputmode="numeric"
-                           value="{{ old('nomor_rekening', $user->nomor_rekening) }}"
-                           placeholder="Masukkan nomor rekening BNI aktif"
-                           class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-[#1E5EFF] focus:ring-blue-500/20">
-                    <p class="mt-1 text-[11px] text-gray-400">Digunakan untuk penyaluran honor asistensi praktikum.</p>
-                    @error('nomor_rekening')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                    {{-- Nomor Rekening --}}
+                    <div>
+                        <label for="nomor_rekening" class="block text-xs font-bold text-gray-700">Nomor Rekening BNI</label>
+                        <input id="nomor_rekening"
+                               name="nomor_rekening"
+                               type="text"
+                               inputmode="numeric"
+                               value="{{ old('nomor_rekening', $user->nomor_rekening) }}"
+                               placeholder="Masukkan nomor rekening BNI aktif"
+                               class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-[#1E5EFF] focus:ring-blue-500/20">
+                        <p class="mt-1 text-[11px] text-gray-400">Digunakan untuk penyaluran honor asistensi praktikum.</p>
+                        @error('nomor_rekening')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endunless
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
