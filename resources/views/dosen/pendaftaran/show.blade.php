@@ -19,6 +19,8 @@
      x-data="{ 
          showPdfModal: false,
          showRejectModal: false,
+         showInterviewRejectForm: @js($errors->has('catatan_hasil_wawancara')),
+         showFinalRejectForm: @js($errors->has('catatan_dosen')),
          editInterview: @js($showInterviewEditor),
          activePdfTitle: @js($defaultPdfTitle),
          activePdfUrl: @js($defaultPdfUrl),
@@ -211,43 +213,151 @@
                 @endif
 
                 @if($pendaftaran->hasil_wawancara)
-                    <div class="rounded-xl {{ $pendaftaran->hasil_wawancara === 'lulus' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800' }} p-4 text-xs">
-                        <p class="font-bold">Hasil wawancara: {{ $pendaftaran->hasil_wawancara === 'lulus' ? 'Lulus' : 'Tidak lulus' }}</p>
+                    <div class="rounded-xl {{ $pendaftaran->hasil_wawancara === 'lulus' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800' }} p-4 text-xs">
+                        <p class="font-bold">
+                            {{ $pendaftaran->hasil_wawancara === 'lulus' ? '✓ Lolos Tahap Wawancara' : '✕ Tidak Lolos Tahap Wawancara' }}
+                        </p>
                         @if($pendaftaran->catatan_hasil_wawancara)
                             <p class="mt-1 whitespace-pre-line">{{ $pendaftaran->catatan_hasil_wawancara }}</p>
                         @endif
                     </div>
                     @if($applicationOpen && $pendaftaran->hasil_wawancara === 'lulus')
-                    <div class="space-y-3 border-t border-gray-100 pt-4">
-                        <p class="text-xs font-bold text-gray-800">Keputusan akhir</p>
-                        <form action="{{ route('dosen.pendaftar.keputusan-akhir', $pendaftaran) }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="status_seleksi" value="disetujui">
-                            <button type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">Terima pelamar</button>
-                        </form>
-                        <form action="{{ route('dosen.pendaftar.keputusan-akhir', $pendaftaran) }}" method="POST" class="space-y-2">
-                            @csrf
-                            <input type="hidden" name="status_seleksi" value="ditolak">
-                            <label for="catatan_dosen" class="block text-xs font-semibold text-gray-700">Alasan keputusan akhir tidak menerima</label>
-                            <textarea id="catatan_dosen" name="catatan_dosen" rows="2" required minlength="10" maxlength="2000" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-xs"></textarea>
-                            <button type="submit" class="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100">Tolak pada keputusan akhir</button>
-                        </form>
-                    </div>
+                        <div class="space-y-4 border-t border-gray-100 pt-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-blue-100 bg-[#F4F8FF] p-3.5 text-xs">
+                                <div>
+                                    <p class="font-bold text-gray-900">Keputusan Penerimaan Asprak</p>
+                                    <p class="text-gray-600 mt-0.5">Pilih apakah kandidat ini diterima mengisi slot Asprak atau ditolak beserta alasannya.</p>
+                                </div>
+                                <div class="shrink-0 text-left sm:text-right">
+                                    <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-bold {{ $sisaSlot > 0 ? 'bg-blue-100 text-[#1E5EFF]' : 'bg-amber-100 text-amber-800' }}">
+                                        Slot Tersedia: {{ $sisaSlot }} / {{ $kuotaTotal }}
+                                    </span>
+                                    <p class="text-[11px] text-gray-500 mt-1">{{ $kandidatLolosMenunggu }} kandidat lolos wawancara menunggu dipilih</p>
+                                </div>
+                            </div>
+
+                            @if($sisaSlot <= 0)
+                                <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                                    Seluruh kuota Asprak ({{ $kuotaTotal }} slot) untuk mata kuliah ini sudah terisi. Kandidat tersisa dapat ditolak dengan menyertakan alasan penolakan.
+                                </div>
+                            @endif
+
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                <form action="{{ route('dosen.pendaftar.keputusan-akhir', $pendaftaran) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    <input type="hidden" name="status_seleksi" value="disetujui">
+                                    <button type="submit"
+                                            @disabled($sisaSlot <= 0)
+                                            class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors {{ $sisaSlot > 0 ? 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer' : 'bg-gray-300 cursor-not-allowed' }}">
+                                        <span>✓</span>
+                                        <span>Terima Menjadi Asprak</span>
+                                    </button>
+                                </form>
+
+                                <div class="flex-1">
+                                    <button type="button"
+                                            @click="showFinalRejectForm = !showFinalRejectForm"
+                                            class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 transition-colors cursor-pointer">
+                                        <span>✕</span>
+                                        <span>Tidak Diterima sebagai Asprak</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <form x-show="showFinalRejectForm"
+                                  x-cloak
+                                  x-transition
+                                  action="{{ route('dosen.pendaftar.keputusan-akhir', $pendaftaran) }}"
+                                  method="POST"
+                                  class="rounded-xl border border-red-200 bg-red-50/40 p-4 space-y-3">
+                                @csrf
+                                <input type="hidden" name="status_seleksi" value="ditolak">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label for="catatan_dosen" class="block text-xs font-bold text-gray-800">Alasan Tidak Diterima sebagai Asprak *</label>
+                                    <button type="button"
+                                            @click="document.getElementById('catatan_dosen').value = 'Kuota slot asisten praktikum pada mata kuliah ini sudah terpenuhi.'"
+                                            class="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 cursor-pointer">
+                                        Pakai Alasan: Slot Sudah Penuh
+                                    </button>
+                                </div>
+                                <textarea id="catatan_dosen"
+                                          name="catatan_dosen"
+                                          rows="3"
+                                          required
+                                          minlength="10"
+                                          maxlength="2000"
+                                          placeholder="Tuliskan alasan mengapa pelamar belum terpilih menjadi Asprak (minimal 10 karakter)..."
+                                          class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs focus:border-red-400 focus:outline-none">{{ old('catatan_dosen') }}</textarea>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button"
+                                            @click="showFinalRejectForm = false"
+                                            class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer">
+                                        Batal
+                                    </button>
+                                    <button type="submit"
+                                            class="rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 cursor-pointer">
+                                        Simpan Penolakan
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     @endif
                 @elseif($applicationOpen && $pendaftaran->jadwal_wawancara)
-                    <div class="space-y-3 border-t border-gray-100 pt-4">
-                        <p class="text-xs font-bold text-gray-800">Hasil wawancara</p>
-                        <form action="{{ route('dosen.pendaftar.hasil-wawancara', $pendaftaran) }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="hasil_wawancara" value="lulus">
-                            <button type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">Wawancara berhasil</button>
-                        </form>
-                        <form action="{{ route('dosen.pendaftar.hasil-wawancara', $pendaftaran) }}" method="POST" class="space-y-2">
+                    <div class="space-y-4 border-t border-gray-100 pt-4">
+                        <div>
+                            <p class="text-xs font-bold text-gray-800">Penilaian Tahap Wawancara</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Kandidat yang lolos wawancara akan masuk tahap pemilihan akhir sesuai slot Asprak yang tersedia.</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                            <form action="{{ route('dosen.pendaftar.hasil-wawancara', $pendaftaran) }}" method="POST" class="flex-1">
+                                @csrf
+                                <input type="hidden" name="hasil_wawancara" value="lulus">
+                                <button type="submit"
+                                        class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition-colors cursor-pointer">
+                                    <span>✓</span>
+                                    <span>Lolos Wawancara</span>
+                                </button>
+                            </form>
+
+                            <div class="flex-1">
+                                <button type="button"
+                                        @click="showInterviewRejectForm = !showInterviewRejectForm"
+                                        class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 transition-colors cursor-pointer">
+                                    <span>✕</span>
+                                    <span>Tidak Lolos Wawancara</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <form x-show="showInterviewRejectForm"
+                              x-cloak
+                              x-transition
+                              action="{{ route('dosen.pendaftar.hasil-wawancara', $pendaftaran) }}"
+                              method="POST"
+                              class="rounded-xl border border-red-200 bg-red-50/40 p-4 space-y-3">
                             @csrf
                             <input type="hidden" name="hasil_wawancara" value="gagal">
-                            <label for="catatan_hasil_wawancara" class="block text-xs font-semibold text-gray-700">Alasan wawancara tidak berhasil</label>
-                            <textarea id="catatan_hasil_wawancara" name="catatan_hasil_wawancara" rows="2" required minlength="10" maxlength="2000" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-xs"></textarea>
-                            <button type="submit" class="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100">Wawancara tidak berhasil</button>
+                            <label for="catatan_hasil_wawancara" class="block text-xs font-bold text-gray-800">Alasan Tidak Lolos Wawancara *</label>
+                            <textarea id="catatan_hasil_wawancara"
+                                      name="catatan_hasil_wawancara"
+                                      rows="3"
+                                      required
+                                      minlength="10"
+                                      maxlength="2000"
+                                      placeholder="Jelaskan alasan pelamar belum memenuhi kriteria wawancara (minimal 10 karakter)..."
+                                      class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs focus:border-red-400 focus:outline-none">{{ old('catatan_hasil_wawancara') }}</textarea>
+                            <div class="flex items-center justify-end gap-2">
+                                <button type="button"
+                                        @click="showInterviewRejectForm = false"
+                                        class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer">
+                                    Batal
+                                </button>
+                                <button type="submit"
+                                        class="rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 cursor-pointer">
+                                    Simpan Tidak Lolos
+                                </button>
+                            </div>
                         </form>
                     </div>
                 @endif

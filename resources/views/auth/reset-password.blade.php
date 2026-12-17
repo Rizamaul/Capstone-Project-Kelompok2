@@ -1,8 +1,8 @@
 <x-guest-layout>
     <div class="auth-header">
-        <img src="{{ asset('images/logo-uper.svg') }}" alt="Logo Universitas Pertamina" class="logo-up">
+        <x-assistin-brand :size="40" />
         <h1>Atur Ulang Password</h1>
-        <p>Masukkan password baru yang kuat untuk mengamankan kembali akun ASISTIN Anda.</p>
+        <p>Masukkan password baru yang kuat untuk mengamankan kembali akun ASSISTIN Anda.</p>
     </div>
 
     <form method="POST" action="{{ route('password.store') }}">

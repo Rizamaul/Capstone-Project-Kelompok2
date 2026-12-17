@@ -519,6 +519,12 @@ class PendaftaranStorageAndListTest extends TestCase
             'is_published' => false,
             'hasil_wawancara' => 'lulus',
         ]);
+
+        $this->getAsDosen('/dosen/pendaftar/'.$pendaftaran->id)
+            ->assertOk()
+            ->assertSee('Slot Tersedia: 4 / 4')
+            ->assertSee('Terima Menjadi Asprak')
+            ->assertSee('Tidak Diterima sebagai Asprak');
     }
 
     public function test_interview_failure_rejects_the_whole_application(): void

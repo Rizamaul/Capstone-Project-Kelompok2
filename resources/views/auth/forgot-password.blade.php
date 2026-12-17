@@ -1,8 +1,8 @@
 <x-guest-layout>
     <div class="auth-header">
-        <img src="{{ asset('images/logo-uper.svg') }}" alt="Logo Universitas Pertamina" class="logo-up">
+        <x-assistin-brand :size="40" />
         <h1>Lupa Kata Sandi?</h1>
-        <p>Masukkan alamat email akun ASISTIN Anda, dan kami akan mengirimkan tautan untuk mengatur ulang password.</p>
+        <p>Masukkan alamat email akun ASSISTIN Anda, dan kami akan mengirimkan tautan untuk mengatur ulang password.</p>
     </div>
 
     @if (session('status'))

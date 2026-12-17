@@ -102,7 +102,7 @@
 </head>
 <body>
     <div class="header">
-        <div class="brand">ASISTIN · Portal Dosen Universitas Pertamina</div>
+        <div class="brand">ASSISTIN · Portal Asisten Praktikum</div>
         <div class="title">Laporan Rekapitulasi Timesheet Asisten Praktikum</div>
         <div class="subtitle">
             Dicetak pada: {{ $generatedAt }}
@@ -197,7 +197,7 @@
     </table>
 
     <div class="footer">
-        Tarif honorarium dihitung sesuai tarif mata kuliah (default SK Dekanat Rp 35.000 / Jam) · Dokumen dihasilkan otomatis oleh sistem ASISTIN.
+        Tarif honorarium dihitung sesuai tarif mata kuliah (default SK Dekanat Rp 35.000 / Jam) · Dokumen dihasilkan otomatis oleh sistem ASSISTIN.
     </div>
 </body>
 </html>

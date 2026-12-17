@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Portal Mahasiswa') - ASISTIN</title>
+    <title>@yield('title', 'Portal Mahasiswa') - ASSISTIN</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-assistin.svg') }}">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -21,12 +23,12 @@
                title="Klik sidebar untuk meluaskan / menciutkan"
                class="portal-sidebar fixed inset-y-0 left-0 z-30 flex w-[260px] cursor-pointer flex-col justify-between border-r border-gray-200 bg-white p-5 transition-[width] duration-300 ease-in-out md:p-6">
             <div>
-                <!-- Logo & Brand Universitas Pertamina -->
+                <!-- Logo & Brand ASSISTIN -->
                 <div class="mb-8 flex items-center gap-3">
-                    <img src="{{ asset('images/logo-uper.svg') }}" alt="Logo UPER" class="w-11 h-10 object-contain shrink-0">
-                    <div class="portal-sidebar-brand">
-                        <h1 class="text-base font-bold text-gray-900 tracking-tight leading-none">ASISTIN</h1>
-                        <p class="text-[10px] text-gray-400 font-semibold tracking-wider mt-1">PORTAL MAHASISWA</p>
+                    <img src="{{ asset('images/logo-assistin.svg') }}" alt="Logo ASSISTIN" class="w-10 h-10 object-contain shrink-0">
+                    <div class="portal-sidebar-brand min-w-0">
+                        <h1 class="text-base font-extrabold text-[#0F172A] tracking-tight leading-none">ASSIST<span class="text-[#155DFC]">IN</span></h1>
+                        <p class="text-[9.5px] text-slate-500 font-bold tracking-wider mt-1 uppercase whitespace-nowrap">PORTAL ASISTEN PRAKTIKUM</p>
                     </div>
                 </div>
 
@@ -234,7 +236,7 @@
 
             <!-- FOOTER -->
             <footer class="py-6 text-center text-xs text-gray-400">
-                ASISTIN · Portal Rekrutmen Asisten Praktikum
+                ASSISTIN · Portal Asisten Praktikum
             </footer>
 
         </div>

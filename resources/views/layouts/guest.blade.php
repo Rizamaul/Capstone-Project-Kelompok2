@@ -4,7 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Portal Autentikasi') - {{ config('app.name', 'ASISTIN') }}</title>
+    <title>@yield('title', 'Portal Autentikasi') - {{ config('app.name', 'ASSISTIN') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-assistin.svg') }}">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     <style>
         :root {
             --blue: #2058b2;
@@ -39,23 +41,17 @@
         h1 { font-size: 1.45rem; color: #111827; }
 
         .auth-header {
-            position: relative;
-            padding-right: 125px;
             margin-bottom: 20px;
+        }
+
+        .auth-header .assistin-brand {
+            margin-bottom: 16px;
         }
 
         .auth-header p {
             margin-top: 6px;
             font-size: .875rem;
             color: #4b5563;
-        }
-
-        .logo-up {
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 108px;
-            height: auto;
         }
 
         button, input { font: inherit; }
@@ -153,8 +149,7 @@
         }
 
         @media (max-width: 480px) {
-            .auth-header { padding-right: 0; }
-            .logo-up { position: static; display: block; margin-bottom: 12px; }
+            main.auth-card { padding: 22px; }
         }
     </style>
 </head>

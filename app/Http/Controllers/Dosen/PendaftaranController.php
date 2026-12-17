@@ -67,7 +67,28 @@ class PendaftaranController extends Controller
         $pendaftaran = $this->ownedPendaftaran($pendaftaran->id);
         $pendaftaran->load(['lowongan', 'mahasiswa']);
 
-        return view('dosen.pendaftaran.show', compact('pendaftaran'));
+        $kuotaTotal = (int) ($pendaftaran->lowongan?->kuota ?? 0);
+        $kuotaTerisi = $pendaftaran->lowongan
+            ? $pendaftaran->lowongan->pendaftarans()
+                ->where('status_seleksi', 'disetujui')
+                ->where('is_published', true)
+                ->count()
+            : 0;
+        $sisaSlot = max(0, $kuotaTotal - $kuotaTerisi);
+        $kandidatLolosMenunggu = $pendaftaran->lowongan
+            ? $pendaftaran->lowongan->pendaftarans()
+                ->where('hasil_wawancara', 'lulus')
+                ->where('status', 'menunggu')
+                ->count()
+            : 0;
+
+        return view('dosen.pendaftaran.show', compact(
+            'pendaftaran',
+            'kuotaTotal',
+            'kuotaTerisi',
+            'sisaSlot',
+            'kandidatLolosMenunggu'
+        ));
     }
 
     public function showBerkas(Request $request, Pendaftaran $pendaftaran, string $jenis): StreamedResponse
@@ -221,8 +242,8 @@ class PendaftaranController extends Controller
         return back()->with(
             'success',
             $validated['hasil_wawancara'] === 'lulus'
-                ? 'Hasil wawancara dicatat lulus. Tentukan keputusan akhir pendaftaran.'
-                : 'Hasil wawancara tidak lulus dan seluruh pendaftaran telah ditolak.'
+                ? 'Pelamar dinyatakan lolos wawancara dan masuk daftar kandidat pemilihan Asprak sesuai slot yang tersedia.'
+                : 'Pelamar dinyatakan tidak lolos wawancara dan alasan penolakan telah dikirim.'
         );
     }
 
@@ -260,7 +281,7 @@ class PendaftaranController extends Controller
             ]);
         });
 
-        return back()->with('success', 'Keputusan akhir pendaftaran berhasil diumumkan.');
+        return back()->with('success', 'Keputusan penerimaan Asprak berhasil disimpan dan diumumkan ke mahasiswa.');
     }
 
     private function ensureApplicationIsOpen(Pendaftaran $pendaftaran): void

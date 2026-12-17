@@ -11,7 +11,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Login Portal - ASISTIN</title>
+  <title>Login Portal - ASSISTIN</title>
+  <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-assistin.svg') }}">
+  <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
   <style>
     :root {
       --blue: #2058b2;
@@ -45,22 +47,17 @@
     h1 { font-size: 24px; }
 
     header {
-      position: relative;
-      padding-right: 130px;
+      margin-bottom: 4px;
+    }
+
+    header .assistin-brand {
+      margin-bottom: 18px;
     }
 
     header p {
       margin-top: 4px;
       font-size: .86rem;
       color: #4b5563;
-    }
-
-    .logo-up {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 110px;
-      height: auto;
     }
 
     button, input { font: inherit; }
@@ -216,14 +213,8 @@
     }
 
     @media (max-width: 480px) {
-      header {
-        padding-right: 0;
-      }
-
-      .logo-up {
-        position: static;
-        display: block;
-        margin-bottom: 12px;
+      main {
+        padding: 24px 20px;
       }
     }
   </style>
@@ -231,9 +222,7 @@
 <body>
   <main>
     <header>
-      <img src="{{ asset('images/logo-uper.svg') }}"
-           alt="Logo Universitas Pertamina"
-           class="logo-up">
+      <x-assistin-brand :size="44" />
 
       <h1>Selamat Datang</h1>
       <p id="subtitle">Masuk untuk melanjutkan kegiatan Anda di Portal {{ $activeRole === 'dosen' ? 'Dosen' : 'Mahasiswa' }}.</p>

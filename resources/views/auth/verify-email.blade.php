@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="auth-header">
-        <img src="{{ asset('images/logo-uper.svg') }}" alt="Logo Universitas Pertamina" class="logo-up">
+        <x-assistin-brand :size="40" />
         <h1>Verifikasi Alamat Email</h1>
         <p>Terima kasih telah mendaftar! Silakan klik tautan verifikasi yang baru saja kami kirimkan ke email Anda.</p>
     </div>

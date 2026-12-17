@@ -10,7 +10,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Daftar Akun Portal - ASISTIN</title>
+  <title>Daftar Akun Portal - ASSISTIN</title>
+  <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-assistin.svg') }}">
+  <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
   <style>
     :root {
       --blue: #2058b2;
@@ -41,22 +43,17 @@
     h1 { margin: 0; font-size: 1.5rem; }
 
     header {
-      position: relative;
-      padding-right: 130px;
+      margin-bottom: 4px;
+    }
+
+    header .assistin-brand {
+      margin-bottom: 18px;
     }
 
     header p {
       margin: 4px 0 0;
       font-size: .875rem;
       color: #4b5563;
-    }
-
-    .logo-up {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 110px;
-      height: auto;
     }
 
     button, input { font: inherit; }
@@ -180,25 +177,13 @@
 
     @media (max-width: 480px) {
       .contact { grid-template-columns: 1fr; }
-
-      header {
-        padding-right: 0;
-      }
-
-      .logo-up {
-        position: static;
-        display: block;
-        margin-bottom: 12px;
-      }
     }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <img src="{{ asset('images/logo-uper.svg') }}"
-           alt="Logo Universitas Pertamina"
-           class="logo-up">
+      <x-assistin-brand :size="44" />
 
       <h1>Daftar Akun Baru</h1>
       <p>Pilih peran Anda untuk memulai pendaftaran dan penyesuaian profil sistem.</p>
@@ -336,7 +321,7 @@
       <div>
         <label class="consent">
           <input type="checkbox" name="terms" value="1" @checked(old('terms')) required>
-          <span>Saya menyetujui Ketentuan Layanan dan Kebijakan Privasi ASISTIN serta
+          <span>Saya menyetujui Ketentuan Layanan dan Kebijakan Privasi ASSISTIN serta
             menyatakan data yang saya masukkan adalah sah sesuai yang tertera pada data Universitas.</span>
         </label>
         @error('terms')

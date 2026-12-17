@@ -60,7 +60,7 @@ class RegisteredUserController extends Controller
             'username.unique' => 'Username sudah digunakan, silakan pilih username lain.',
             'username.alpha_dash' => 'Username hanya boleh berisi huruf, angka, tanda hubung, atau garis bawah.',
             'identity_number.regex' => 'NIM/NIP hanya boleh berisi angka.',
-            'terms.accepted' => 'Anda harus menyetujui Ketentuan Layanan dan Kebijakan Privasi ASISTIN.',
+            'terms.accepted' => 'Anda harus menyetujui Ketentuan Layanan dan Kebijakan Privasi ASSISTIN.',
         ]);
 
         $user = User::create([
