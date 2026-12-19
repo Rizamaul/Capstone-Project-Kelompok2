@@ -301,6 +301,293 @@ class KelolaKerjaTest extends TestCase
             ->assertDontSee('Lab Kernel');
     }
 
+    public function test_dosen_can_click_detail_on_pending_timesheet_before_approving_or_rejecting(): void
+    {
+        $asisten = User::factory()->create(['role' => 'mahasiswa']);
+        $course = $this->createCourse();
+        $pendaftaran = $this->approveAssistant($course, $asisten);
+
+        $pending = Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => now()->toDateString(),
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'jumlah_jam' => 2.0,
+            'tarif_honor' => 40000,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Menyiapkan Modul Pending',
+            'uraian_pekerjaan' => 'Detail pekerjaan sebelum keputusan.',
+            'status_approval' => 'pending',
+            'status_pembayaran' => 'belum_dibayar',
+        ]);
+
+        $detailUrl = route('dosen.timesheet.show', ['id' => $pending->id, 'from' => 'kelola-kerja']);
+
+        $this->get('/dosen/kelola-kerja/'.$course->id.'?tab=timesheet')
+            ->assertOk()
+            ->assertSee($detailUrl, false)
+            ->assertSee('Detail');
+
+        $this->get('/dosen/timesheet')
+            ->assertOk()
+            ->assertSee(route('dosen.timesheet.show', $pending), false)
+            ->assertSee('Detail');
+
+        $this->get($detailUrl)
+            ->assertOk()
+            ->assertSee('Kembali ke Kelola Kerja')
+            ->assertSee('Detail pekerjaan sebelum keputusan.')
+            ->assertSee('Disetujui')
+            ->assertSee('Ditolak');
+    }
+
+    public function test_honor_bills_are_grouped_and_paid_per_month_not_per_timesheet(): void
+    {
+        Storage::fake('local');
+
+        $asisten = User::factory()->create([
+            'role' => 'mahasiswa',
+            'nama_bank' => 'BNI',
+            'nomor_rekening' => '1122334455',
+        ]);
+        $course = $this->createCourse(['honor' => 50000]);
+        $pendaftaran = $this->approveAssistant($course, $asisten);
+
+        $nov1 = Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => '2026-11-05',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'jumlah_jam' => 2.0,
+            'tarif_honor' => 50000,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Pertemuan Nov 1',
+            'uraian_pekerjaan' => 'Lab November 1.',
+            'status_approval' => 'approved',
+            'status_pembayaran' => 'belum_dibayar',
+        ]);
+
+        $nov2 = Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => '2026-11-12',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'jumlah_jam' => 2.0,
+            'tarif_honor' => 50000,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Pertemuan Nov 2',
+            'uraian_pekerjaan' => 'Lab November 2.',
+            'status_approval' => 'approved',
+            'status_pembayaran' => 'belum_dibayar',
+        ]);
+
+        $dec1 = Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => '2026-12-03',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'jumlah_jam' => 2.0,
+            'tarif_honor' => 50000,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Pertemuan Dec 1',
+            'uraian_pekerjaan' => 'Lab Desember 1.',
+            'status_approval' => 'approved',
+            'status_pembayaran' => 'belum_dibayar',
+        ]);
+
+        $this->get('/dosen/kelola-kerja/'.$course->id.'?tab=honor')
+            ->assertOk()
+            ->assertSee('Tagihan Honor per Bulan')
+            ->assertSee('2 entri timesheet disetujui')
+            ->assertSee('Rp 200.000')
+            ->assertSee('1 entri timesheet disetujui')
+            ->assertSee('Rp 100.000')
+            ->assertDontSee('Pilih Entri Timesheet Disetujui yang Dibayarkan');
+
+        $this->actingAs($asisten)
+            ->get('/mahasiswa/kelola-kerja/'.$course->id.'?tab=honor')
+            ->assertOk()
+            ->assertSee('Tagihan Honor per Bulan (Belum Dibayar)')
+            ->assertSee('2 entri timesheet')
+            ->assertSee('Rp 200.000')
+            ->assertSee('1 entri timesheet')
+            ->assertSee('Rp 100.000');
+
+        // Pay only November 2026 bill
+        $this->actingAs($this->dosen)
+            ->post('/dosen/kelola-kerja/'.$course->id.'/pembayaran', [
+                'asisten_id' => $asisten->id,
+                'bulan' => '2026-11',
+                'tanggal_bayar' => now()->toDateString(),
+                'periode' => 'November 2026',
+                'kode_referensi' => 'TRF-NOV',
+                'bukti_pembayaran' => UploadedFile::fake()->create('bukti-nov.pdf', 200, 'application/pdf'),
+            ])
+            ->assertRedirect('/dosen/kelola-kerja/'.$course->id.'?tab=honor');
+
+        $pembayaran = PembayaranHonor::query()->latest('id')->firstOrFail();
+        $this->assertSame(200000, $pembayaran->total_honor);
+        $this->assertEquals(4.0, (float) $pembayaran->total_jam);
+
+        $this->assertDatabaseHas('timesheet', ['id' => $nov1->id, 'status_pembayaran' => 'sudah_dibayar', 'pembayaran_honor_id' => $pembayaran->id]);
+        $this->assertDatabaseHas('timesheet', ['id' => $nov2->id, 'status_pembayaran' => 'sudah_dibayar', 'pembayaran_honor_id' => $pembayaran->id]);
+        $this->assertDatabaseHas('timesheet', ['id' => $dec1->id, 'status_pembayaran' => 'belum_dibayar', 'pembayaran_honor_id' => null]);
+
+        // Prevent paying already-paid month again
+        $this->actingAs($this->dosen)
+            ->post('/dosen/kelola-kerja/'.$course->id.'/pembayaran', [
+                'asisten_id' => $asisten->id,
+                'bulan' => '2026-11',
+                'tanggal_bayar' => now()->toDateString(),
+                'periode' => 'November 2026',
+                'bukti_pembayaran' => UploadedFile::fake()->create('bukti-nov-ulang.pdf', 200, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('bulan');
+    }
+
+    public function test_dosen_can_pay_multiple_selected_months_at_once(): void
+    {
+        Storage::fake('local');
+
+        $asisten = User::factory()->create([
+            'role' => 'mahasiswa',
+            'nama_bank' => 'BNI',
+            'nomor_rekening' => '5566778899',
+        ]);
+        $course = $this->createCourse(['honor' => 50000]);
+        $pendaftaran = $this->approveAssistant($course, $asisten);
+
+        $nov = Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => '2026-11-10',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'jumlah_jam' => 2.0,
+            'tarif_honor' => 50000,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Pertemuan Nov',
+            'uraian_pekerjaan' => 'Lab November.',
+            'status_approval' => 'approved',
+            'status_pembayaran' => 'belum_dibayar',
+        ]);
+
+        $dec = Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => '2026-12-10',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '11:00',
+            'jumlah_jam' => 3.0,
+            'tarif_honor' => 50000,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Pertemuan Dec',
+            'uraian_pekerjaan' => 'Lab Desember.',
+            'status_approval' => 'approved',
+            'status_pembayaran' => 'belum_dibayar',
+        ]);
+
+        $this->get('/dosen/kelola-kerja/'.$course->id.'?tab=honor')
+            ->assertOk()
+            ->assertSee('Bayar Bulan Terpilih');
+
+        $this->actingAs($this->dosen)
+            ->post('/dosen/kelola-kerja/'.$course->id.'/pembayaran', [
+                'asisten_id' => $asisten->id,
+                'bulan' => ['2026-11', '2026-12'],
+                'tanggal_bayar' => now()->toDateString(),
+                'periode' => 'November 2026, Desember 2026',
+                'kode_referensi' => 'TRF-MULTI',
+                'bukti_pembayaran' => UploadedFile::fake()->create('bukti-multi.pdf', 250, 'application/pdf'),
+            ])
+            ->assertRedirect('/dosen/kelola-kerja/'.$course->id.'?tab=honor');
+
+        $pembayaran = PembayaranHonor::query()->latest('id')->firstOrFail();
+        $this->assertSame(250000, $pembayaran->total_honor);
+        $this->assertEquals(5.0, (float) $pembayaran->total_jam);
+        $this->assertSame('November 2026, Desember 2026', $pembayaran->periode);
+
+        $this->assertDatabaseHas('timesheet', ['id' => $nov->id, 'status_pembayaran' => 'sudah_dibayar', 'pembayaran_honor_id' => $pembayaran->id]);
+        $this->assertDatabaseHas('timesheet', ['id' => $dec->id, 'status_pembayaran' => 'sudah_dibayar', 'pembayaran_honor_id' => $pembayaran->id]);
+
+        // Reject if one of the selected months is already paid
+        $this->actingAs($this->dosen)
+            ->post('/dosen/kelola-kerja/'.$course->id.'/pembayaran', [
+                'asisten_id' => $asisten->id,
+                'bulan' => ['2026-11', '2026-12'],
+                'tanggal_bayar' => now()->toDateString(),
+                'periode' => 'November 2026, Desember 2026',
+                'bukti_pembayaran' => UploadedFile::fake()->create('bukti-multi-ulang.pdf', 250, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('bulan');
+    }
+
+    public function test_timesheet_month_filter_separates_november_and_december(): void
+    {
+        $asisten = User::factory()->create(['role' => 'mahasiswa']);
+        $course = $this->createCourse();
+        $pendaftaran = $this->approveAssistant($course, $asisten);
+
+        Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => '2026-11-18',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'jumlah_jam' => 2.0,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Aktivitas Bulan November',
+            'uraian_pekerjaan' => 'Membantu modul November.',
+            'status_approval' => 'approved',
+        ]);
+
+        Timesheet::query()->create([
+            'asisten_id' => $asisten->id,
+            'lowongan_id' => $course->id,
+            'pendaftaran_id' => $pendaftaran->id,
+            'tanggal' => '2026-12-18',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'jumlah_jam' => 2.0,
+            'mata_kuliah' => $course->kode.' · '.$course->mata_kuliah,
+            'aktivitas' => 'Aktivitas Bulan Desember',
+            'uraian_pekerjaan' => 'Membantu modul Desember.',
+            'status_approval' => 'approved',
+        ]);
+
+        $this->get('/dosen/kelola-kerja/'.$course->id.'?tab=timesheet&bulan=2026-11')
+            ->assertOk()
+            ->assertSee('Aktivitas Bulan November')
+            ->assertDontSee('Aktivitas Bulan Desember');
+
+        $this->get('/dosen/kelola-kerja/'.$course->id.'?tab=timesheet&bulan=2026-12')
+            ->assertOk()
+            ->assertSee('Aktivitas Bulan Desember')
+            ->assertDontSee('Aktivitas Bulan November');
+
+        $this->get('/dosen/timesheet?bulan=2026-11')
+            ->assertOk()
+            ->assertSee('Aktivitas Bulan November')
+            ->assertDontSee('Aktivitas Bulan Desember');
+
+        $this->actingAs($asisten)
+            ->get('/mahasiswa/kelola-kerja/'.$course->id.'?tab=timesheet&bulan=2026-12')
+            ->assertOk()
+            ->assertSee('Aktivitas Bulan Desember')
+            ->assertDontSee('Aktivitas Bulan November');
+    }
+
     private function createCourse(array $overrides = []): Pengumuman
     {
         return Pengumuman::query()->create(array_merge([

@@ -35,8 +35,9 @@ class TimesheetController extends Controller
             ->all();
 
         $courseMetaMap = $this->courseMetaMap();
+        $monthOptions = $this->service->monthFilterOptions($this->ownedTimesheets());
 
-        return view('dosen.timesheet.index', compact('entries', 'statistik', 'filters', 'matakuliahOptions', 'courseMetaMap'));
+        return view('dosen.timesheet.index', compact('entries', 'statistik', 'filters', 'matakuliahOptions', 'courseMetaMap', 'monthOptions'));
     }
 
     public function exportPdf(Request $request): Response
@@ -65,7 +66,7 @@ class TimesheetController extends Controller
         return $pdf->download('rekap-timesheet-asisten-'.now()->format('Ymd-His').'.pdf');
     }
 
-    public function show(int $id): View
+    public function show(Request $request, int $id): View
     {
         $entry = $this->ownedTimesheets()
             ->with(['asisten', 'lowongan'])
@@ -77,6 +78,7 @@ class TimesheetController extends Controller
         $courseName = $entry->lowongan?->mata_kuliah ?? (count($parts) === 2 ? $parts[1] : ($entry->mata_kuliah ?? 'Asistensi Praktikum'));
         $kelas = $entry->lowongan?->kelas ?? $meta['kelas'] ?? null;
         $sks = $entry->lowongan?->sks ?? $meta['sks'] ?? 3;
+        $fromKelolaKerja = $request->query('from') === 'kelola-kerja' && $entry->lowongan_id !== null;
 
         return view('dosen.timesheet.detail', [
             'entry' => $entry,
@@ -85,6 +87,7 @@ class TimesheetController extends Controller
             'courseName' => $courseName,
             'kelas' => $kelas,
             'sks' => $sks,
+            'fromKelolaKerja' => $fromKelolaKerja,
         ]);
     }
 
@@ -162,6 +165,7 @@ class TimesheetController extends Controller
             'status' => ['nullable', Rule::in(['pending', 'approved', 'rejected'])],
             'matakuliah' => ['nullable', 'string', 'max:150'],
             'semester' => ['nullable', 'string', 'max:60'],
+            'bulan' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
         ]);
 
         $query = $this->ownedTimesheets()
@@ -199,6 +203,10 @@ class TimesheetController extends Controller
                 $sub->where('semester', $semester)
                     ->orWhereHas('lowongan', fn (Builder $l) => $l->where('semester', $semester));
             });
+        }
+
+        if (! empty($filters['bulan'])) {
+            $this->service->applyMonthFilter($query, $filters['bulan']);
         }
 
         return [$query, $filters];

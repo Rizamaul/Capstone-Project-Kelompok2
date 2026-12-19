@@ -62,34 +62,53 @@ class KelolaKerjaController extends Controller
     {
         $userId = (int) auth()->id();
         $tab = $request->query('tab') === 'honor' ? 'honor' : 'timesheet';
+        $statusFilter = (string) $request->query('status', '');
         $q = trim((string) $request->query('q', ''));
         $registration = $this->service->approvedRegistrationForCourse($lowongan);
 
-        $entriesQuery = $this->service->courseTimesheetQuery($lowongan)
-            ->where('asisten_id', $userId)
+        $baseEntriesQuery = $this->service->courseTimesheetQuery($lowongan)
+            ->where('asisten_id', $userId);
+
+        $allCourseEntries = (clone $baseEntriesQuery)
+            ->with('pembayaranHonor')
+            ->latest('tanggal')
+            ->latest('id')
+            ->get();
+
+        abort_if(! $registration && $allCourseEntries->isEmpty(), 403, 'Anda belum terdaftar sebagai asisten aktif pada mata kuliah ini.');
+
+        $monthOptions = $this->service->monthFilterOptions($baseEntriesQuery);
+
+        $filteredQuery = (clone $baseEntriesQuery)
             ->with('pembayaranHonor')
             ->latest('tanggal')
             ->latest('id');
 
+        $bulanFilter = $this->service->applyMonthFilter($filteredQuery, $request->query('bulan'));
+
+        if (in_array($statusFilter, ['pending', 'approved', 'rejected'], true)) {
+            $filteredQuery->where('status_approval', $statusFilter);
+        }
+
         if ($q !== '') {
-            $entriesQuery->where(function ($sub) use ($q): void {
+            $filteredQuery->where(function ($sub) use ($q): void {
                 $sub->where('aktivitas', 'like', "%{$q}%")
                     ->orWhere('uraian_pekerjaan', 'like', "%{$q}%");
             });
         }
 
-        $entries = $entriesQuery->get();
-
-        abort_if(! $registration && $entries->isEmpty(), 403, 'Anda belum terdaftar sebagai asisten aktif pada mata kuliah ini.');
+        $entries = $filteredQuery->get();
 
         $stats = $this->service->courseStats($lowongan, $userId);
         $quota = $this->service->quotaSummary($userId, now());
         $tarif = (int) $stats['tarif'];
 
-        $unpaidEntries = $entries
+        $unpaidEntries = $allCourseEntries
             ->where('status_approval', 'approved')
             ->where('status_pembayaran', '!=', 'sudah_dibayar')
             ->values();
+
+        $unpaidMonthlyBills = $this->service->groupUnpaidMonthlyBills($unpaidEntries, $tarif);
 
         $payments = PembayaranHonor::query()
             ->where('lowongan_id', $lowongan->id)
@@ -104,11 +123,15 @@ class KelolaKerjaController extends Controller
         return view('mahasiswa.kelola-kerja.show', compact(
             'lowongan',
             'tab',
+            'statusFilter',
+            'bulanFilter',
+            'monthOptions',
+            'q',
             'stats',
             'quota',
             'tarif',
             'entries',
-            'unpaidEntries',
+            'unpaidMonthlyBills',
             'payments',
             'isAsistenKursus',
             'mahasiswaUser'

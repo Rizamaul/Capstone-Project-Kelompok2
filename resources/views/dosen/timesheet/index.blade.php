@@ -180,6 +180,19 @@
                 </span>
             </div>
 
+            <!-- Filter Bulan -->
+            <div class="relative">
+                <select name="bulan" onchange="this.form.submit()" class="appearance-none pl-4 pr-9 py-2.5 bg-[#EFF5FF] border border-blue-200/60 rounded-xl text-xs font-semibold text-[#1E5EFF] focus:outline-none cursor-pointer">
+                    <option value="">Semua Bulan</option>
+                    @foreach($monthOptions ?? [] as $monthKey => $monthLabel)
+                        <option value="{{ $monthKey }}" @selected(($filters['bulan'] ?? '') === $monthKey)>{{ $monthLabel }}</option>
+                    @endforeach
+                </select>
+                <span class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[#1E5EFF]">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                </span>
+            </div>
+
             <!-- Tombol Eksport PDF -->
             <a href="{{ route('dosen.timesheet.export-pdf', request()->query()) }}" class="px-4 py-2.5 bg-[#EFF5FF] border border-blue-200/60 rounded-xl text-xs font-semibold text-[#1E5EFF] hover:bg-blue-100 transition-colors flex items-center gap-2 cursor-pointer">
                 <span class="text-red-500 font-bold">📄</span>
@@ -309,13 +322,11 @@
                                                     ✓
                                                 </button>
                                             </form>
-                                        @else
-                                            <!-- Tombol Detail Rapi untuk Status Selesai -->
-                                            <a href="{{ route('dosen.timesheet.show', $entry) }}" class="h-8 px-3 rounded-lg bg-gray-50 border border-gray-200 text-gray-500 hover:bg-blue-50 hover:text-[#1E5EFF] hover:border-blue-200 text-xs font-semibold transition-colors inline-flex items-center gap-1">
-                                                <span>Detail</span>
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                                            </a>
                                         @endif
+                                        <a href="{{ route('dosen.timesheet.show', $entry) }}" class="h-8 px-3 rounded-lg bg-gray-50 border border-gray-200 text-gray-500 hover:bg-blue-50 hover:text-[#1E5EFF] hover:border-blue-200 text-xs font-semibold transition-colors inline-flex items-center gap-1">
+                                            <span>Detail</span>
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                        </a>
                                     </div>
                                 </td>
                             </tr>

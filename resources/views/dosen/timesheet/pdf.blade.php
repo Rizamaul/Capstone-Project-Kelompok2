@@ -108,6 +108,7 @@
             Dicetak pada: {{ $generatedAt }}
             @if(!empty($filters['status'])) · Status: {{ ucfirst($filters['status']) }} @endif
             @if(!empty($filters['matakuliah'])) · Mata Kuliah: {{ $filters['matakuliah'] }} @endif
+            @if(!empty($filters['bulan'])) · Bulan: {{ \Carbon\Carbon::createFromFormat('Y-m', $filters['bulan'])->translatedFormat('F Y') }} @endif
             @if(!empty($filters['q'])) · Pencarian: "{{ $filters['q'] }}" @endif
         </div>
     </div>

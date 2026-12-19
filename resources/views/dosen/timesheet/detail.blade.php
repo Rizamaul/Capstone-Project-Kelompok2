@@ -4,9 +4,15 @@
 <div class="py-6 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto" x-data="{ showRejectModal: false, showApproveModal: false }">
 
     <!-- KEMBALI -->
-    <a href="{{ route('dosen.timesheet') }}" class="text-xs font-semibold text-[#1E5EFF] hover:underline mb-4 inline-block">
-        ← Kembali ke Daftar Timesheet
-    </a>
+    @if(!empty($fromKelolaKerja) && $entry->lowongan_id)
+        <a href="{{ route('dosen.kelola-kerja.show', ['lowongan' => $entry->lowongan_id, 'tab' => 'timesheet']) }}" class="text-xs font-semibold text-[#1E5EFF] hover:underline mb-4 inline-block">
+            ← Kembali ke Kelola Kerja
+        </a>
+    @else
+        <a href="{{ route('dosen.timesheet') }}" class="text-xs font-semibold text-[#1E5EFF] hover:underline mb-4 inline-block">
+            ← Kembali ke Daftar Timesheet
+        </a>
+    @endif
 
     @if(session('success'))
         <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
@@ -114,6 +120,9 @@
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="status" value="rejected">
+                    @if(!empty($fromKelolaKerja))
+                        <input type="hidden" name="redirect_to" value="kelola-kerja">
+                    @endif
                     
                     <textarea name="catatan_revisi" required rows="4" placeholder="Masukan alasan penolakan untuk asisten praktikum..." class="w-full rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-800 focus:outline-none focus:border-red-500"></textarea>
 
@@ -141,6 +150,9 @@
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="status" value="approved">
+                    @if(!empty($fromKelolaKerja))
+                        <input type="hidden" name="redirect_to" value="kelola-kerja">
+                    @endif
 
                     <div class="flex items-center justify-center gap-3">
                         <button type="button" @click="showApproveModal = false" class="w-1/2 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl text-xs font-bold hover:bg-gray-50">

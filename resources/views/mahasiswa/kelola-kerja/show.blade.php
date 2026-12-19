@@ -103,6 +103,33 @@
             </div>
         </div>
 
+        <!-- FILTER BAR -->
+        <div class="bg-white rounded-2xl border border-gray-200/90 p-4 shadow-xs">
+            <form action="{{ route('mahasiswa.kelola-kerja.show', $lowongan) }}" method="GET" class="flex flex-wrap items-center gap-3">
+                <input type="hidden" name="tab" value="timesheet">
+                <input type="search" name="q" value="{{ $q }}" placeholder="Cari aktivitas atau deskripsi..." class="flex-1 min-w-[200px] px-4 py-2.5 border border-gray-200 rounded-xl text-xs text-gray-700 focus:outline-none focus:border-[#1E5EFF]">
+                <select name="bulan" onchange="this.form.submit()" class="px-4 py-2.5 bg-[#EFF5FF] border border-blue-200/60 rounded-xl text-xs font-semibold text-[#1E5EFF]">
+                    <option value="">Semua Bulan</option>
+                    @foreach($monthOptions as $monthKey => $monthLabel)
+                        <option value="{{ $monthKey }}" @selected($bulanFilter === $monthKey)>{{ $monthLabel }}</option>
+                    @endforeach
+                </select>
+                <select name="status" onchange="this.form.submit()" class="px-4 py-2.5 bg-[#EFF5FF] border border-blue-200/60 rounded-xl text-xs font-semibold text-[#1E5EFF]">
+                    <option value="">Semua Status</option>
+                    <option value="pending" @selected($statusFilter === 'pending')>Menunggu</option>
+                    <option value="approved" @selected($statusFilter === 'approved')>Disetujui</option>
+                    <option value="rejected" @selected($statusFilter === 'rejected')>Ditolak</option>
+                </select>
+                <button type="submit" class="px-4 py-2.5 bg-[#1E5EFF] text-white rounded-xl text-xs font-semibold cursor-pointer">Filter</button>
+                @if($q !== '' || $bulanFilter !== '' || $statusFilter !== '')
+                    <a href="{{ route('mahasiswa.kelola-kerja.show', ['lowongan' => $lowongan->id, 'tab' => 'timesheet']) }}"
+                       class="px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50">
+                        Reset
+                    </a>
+                @endif
+            </form>
+        </div>
+
         <!-- TABEL TIMESHEET -->
         <div class="bg-white rounded-2xl border border-gray-200/90 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
@@ -219,33 +246,39 @@
             </div>
         </div>
 
-        <!-- RINCIAN BELUM DIBAYAR -->
+        <!-- TAGIHAN HONOR PER BULAN -->
         <div class="bg-white rounded-2xl border border-gray-200/90 shadow-xs overflow-hidden">
             <div class="p-5 border-b border-gray-100">
-                <h2 class="text-base font-bold text-gray-900">Rincian Timesheet Belum Dibayar</h2>
-                <p class="text-xs text-gray-500 mt-0.5">Daftar aktivitas yang sudah disetujui dosen dan menunggu bukti pembayaran.</p>
+                <h2 class="text-base font-bold text-gray-900">Tagihan Honor per Bulan (Belum Dibayar)</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Rekap tagihan honor bulanan dari seluruh aktivitas yang sudah disetujui dosen.</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-amber-50/70 border-b border-amber-100 text-amber-900 font-bold">
-                            <th class="px-5 py-3.5">Tanggal</th>
-                            <th class="px-5 py-3.5">Aktivitas</th>
-                            <th class="px-5 py-3.5">Jam</th>
-                            <th class="px-5 py-3.5 text-right">Nominal Honor</th>
+                            <th class="px-5 py-3.5">Bulan Tagihan</th>
+                            <th class="px-5 py-3.5">Jumlah Aktivitas</th>
+                            <th class="px-5 py-3.5">Total Jam</th>
+                            <th class="px-5 py-3.5">Status</th>
+                            <th class="px-5 py-3.5 text-right">Total Tagihan Honor</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @forelse($unpaidEntries as $item)
+                        @forelse($unpaidMonthlyBills as $bill)
                             <tr>
-                                <td class="px-5 py-3.5 font-bold whitespace-nowrap">{{ $item->tanggal?->translatedFormat('d M Y') }}</td>
-                                <td class="px-5 py-3.5 text-gray-700">{{ $item->aktivitas }}</td>
-                                <td class="px-5 py-3.5 text-gray-700">{{ number_format((float) $item->jumlah_jam, 1, ',', '.') }} Jam</td>
-                                <td class="px-5 py-3.5 text-right font-bold text-amber-600">Rp {{ number_format($item->estimasiHonor(), 0, ',', '.') }}</td>
+                                <td class="px-5 py-3.5 font-bold whitespace-nowrap text-gray-900">{{ $bill['periode_label'] }}</td>
+                                <td class="px-5 py-3.5 text-gray-700">{{ $bill['entries_count'] }} entri timesheet</td>
+                                <td class="px-5 py-3.5 text-gray-700">{{ number_format((float) $bill['total_hours'], 1, ',', '.') }} Jam</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-semibold text-[11px]">
+                                        ⏳ Menunggu Pembayaran
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-right font-bold text-amber-600">Rp {{ number_format($bill['total_honor'], 0, ',', '.') }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-5 py-8 text-center text-gray-400">Tidak ada honor yang tertunda untuk mata kuliah ini.</td>
+                                <td colspan="5" class="px-5 py-8 text-center text-gray-400">Tidak ada tagihan honor bulanan yang tertunda untuk mata kuliah ini.</td>
                             </tr>
                         @endforelse
                     </tbody>

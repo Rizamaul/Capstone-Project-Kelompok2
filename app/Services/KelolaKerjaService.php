@@ -205,6 +205,83 @@ class KelolaKerjaService
         ];
     }
 
+    /**
+     * Group unpaid approved timesheets into monthly honor bills.
+     *
+     * @param  Collection<int, Timesheet>  $entries
+     * @return array<int, array<string, mixed>>
+     */
+    public function groupUnpaidMonthlyBills(Collection $entries, int $defaultRate): array
+    {
+        return $entries
+            ->groupBy(fn (Timesheet $t): string => $t->tanggal?->format('Y-m') ?? 'tanpa-periode')
+            ->sortKeys()
+            ->map(function (Collection $rows, string $monthKey) use ($defaultRate): array {
+                $firstDate = $rows->first(fn (Timesheet $t): bool => $t->tanggal !== null)?->tanggal;
+                $totalHours = (float) $rows->sum('jumlah_jam');
+                $totalHonor = (int) $rows->sum(
+                    fn (Timesheet $t): int => (int) round((float) $t->jumlah_jam * (int) ($t->tarif_honor ?? $defaultRate))
+                );
+
+                return [
+                    'month_key' => $monthKey,
+                    'periode_label' => $firstDate ? $firstDate->translatedFormat('F Y') : 'Tanpa Periode',
+                    'entries_count' => $rows->count(),
+                    'total_hours' => $totalHours,
+                    'total_honor' => $totalHonor,
+                    'timesheet_ids' => $rows->pluck('id')->map(fn ($id): int => (int) $id)->values()->all(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Build distinct month filter options (['2026-11' => 'November 2026', ...]) from a timesheet query.
+     *
+     * @param  Builder<Timesheet>  $query
+     * @return array<string, string>
+     */
+    public function monthFilterOptions(Builder $query): array
+    {
+        $dates = (clone $query)
+            ->whereNotNull('tanggal')
+            ->orderBy('tanggal')
+            ->pluck('tanggal');
+
+        $options = [];
+        foreach ($dates as $date) {
+            $carbon = $date instanceof Carbon ? $date : Carbon::parse((string) $date);
+            $key = $carbon->format('Y-m');
+            if (! isset($options[$key])) {
+                $options[$key] = $carbon->translatedFormat('F Y');
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Apply month ('YYYY-MM') filter to a timesheet query when valid.
+     *
+     * @param  Builder<Timesheet>  $query
+     */
+    public function applyMonthFilter(Builder $query, ?string $bulan): string
+    {
+        $bulan = trim((string) $bulan);
+        if (! preg_match('/^\d{4}-\d{2}$/', $bulan)) {
+            return '';
+        }
+
+        $monthStart = Carbon::createFromFormat('Y-m', $bulan)->startOfMonth();
+        $query->whereBetween('tanggal', [
+            $monthStart->toDateString(),
+            $monthStart->copy()->endOfMonth()->toDateString(),
+        ]);
+
+        return $bulan;
+    }
+
     private function timeToMinutes(string $time): int
     {
         [$h, $m] = array_pad(explode(':', substr($time, 0, 5)), 2, '0');
