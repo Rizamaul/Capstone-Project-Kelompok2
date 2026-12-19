@@ -236,7 +236,7 @@ class KelolaKerjaController extends Controller
                         if ($bulanKey === 'tanpa-periode') {
                             $query->whereNull('tanggal');
                         } else {
-                            $monthStart = Carbon::createFromFormat('Y-m', $bulanKey)->startOfMonth();
+                            $monthStart = Carbon::createFromFormat('!Y-m', $bulanKey)->startOfMonth();
                             $query->whereBetween('tanggal', [
                                 $monthStart->toDateString(),
                                 $monthStart->copy()->endOfMonth()->toDateString(),

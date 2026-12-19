@@ -45,6 +45,18 @@ class Pendaftaran extends Model
         'waktu_wawancara' => 'datetime',
     ];
 
+    /**
+     * Students may only change an application before the dosen starts reviewing it.
+     */
+    public function isEditableByMahasiswa(): bool
+    {
+        return $this->status === 'menunggu'
+            && ($this->status_berkas ?? 'menunggu') === 'menunggu'
+            && ! $this->berkas_diverifikasi
+            && empty($this->jadwal_wawancara)
+            && ! $this->is_published;
+    }
+
     public function lowongan(): BelongsTo
     {
         return $this->belongsTo(Pengumuman::class, 'lowongan_id');

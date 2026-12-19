@@ -194,6 +194,7 @@ class PendaftaranController extends Controller
             ->with('lowongan')
             ->where('user_id', auth()->id())
             ->findOrFail($id);
+        abort_unless($pendaftaran->isEditableByMahasiswa(), 403, 'Pendaftaran yang sudah ditinjau dosen tidak dapat diubah lagi.');
         $lowongan = $pendaftaran->lowongan;
 
         return view('mahasiswa.edit-pendaftaran', [
@@ -217,6 +218,7 @@ class PendaftaranController extends Controller
             ->with('lowongan')
             ->where('user_id', auth()->id())
             ->findOrFail($id);
+        abort_unless($pendaftaran->isEditableByMahasiswa(), 403, 'Pendaftaran yang sudah ditinjau dosen tidak dapat diubah lagi.');
         $lowongan = $pendaftaran->lowongan;
 
         $allowedGrades = $lowongan ? $this->allowedGrades($lowongan) : ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'];

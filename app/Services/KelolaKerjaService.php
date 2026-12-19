@@ -273,7 +273,7 @@ class KelolaKerjaService
             return '';
         }
 
-        $monthStart = Carbon::createFromFormat('Y-m', $bulan)->startOfMonth();
+        $monthStart = Carbon::createFromFormat('!Y-m', $bulan)->startOfMonth();
         $query->whereBetween('tanggal', [
             $monthStart->toDateString(),
             $monthStart->copy()->endOfMonth()->toDateString(),

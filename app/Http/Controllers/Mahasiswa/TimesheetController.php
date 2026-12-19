@@ -123,7 +123,7 @@ class TimesheetController extends Controller
         $matakuliahAktif = $this->activeCourses();
 
         $validated = $request->validate([
-            'matakuliah' => ['sometimes', 'required', 'string'],
+            'matakuliah' => ['sometimes', 'required', 'string', Rule::in([...$matakuliahAktif, (string) $timesheet->mata_kuliah])],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
             'jam' => ['required', 'numeric', 'min:0.5', 'max:10', 'multiple_of:0.5'],
             'jam_mulai' => ['nullable', 'date_format:H:i'],
