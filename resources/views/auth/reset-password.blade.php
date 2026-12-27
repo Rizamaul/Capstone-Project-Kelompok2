@@ -1,11 +1,11 @@
 <x-guest-layout>
     <div class="auth-header">
         <x-assistin-brand :size="40" />
-        <h1>Atur Ulang Password</h1>
-        <p>Masukkan password baru yang kuat untuk mengamankan kembali akun ASSISTIN Anda.</p>
+        <h1>Atur Ulang Kata Sandi</h1>
+        <p>Masukkan kata sandi baru yang kuat untuk mengamankan kembali akun ASSISTIN Anda.</p>
     </div>
 
-    <form method="POST" action="{{ route('password.store') }}">
+    <form method="POST" action="{{ route('password.store') }}" novalidate data-validate-id>
         @csrf
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
@@ -18,39 +18,35 @@
                    autocomplete="username"
                    required
                    autofocus>
-            @error('email')
-                <p class="error-text">{{ $message }}</p>
-            @enderror
+            <p class="error-text" @if(! $errors->has('email')) hidden @endif>{{ $errors->first('email') }}</p>
         </div>
 
         <div class="field">
-            <label for="password">Password Baru</label>
+            <label for="password">Kata Sandi Baru</label>
             <input id="password"
                    type="password"
                    name="password"
+                   minlength="8"
                    placeholder="Minimal 8 karakter"
                    autocomplete="new-password"
                    required>
-            @error('password')
-                <p class="error-text">{{ $message }}</p>
-            @enderror
+            <p class="error-text" @if(! $errors->has('password')) hidden @endif>{{ $errors->first('password') }}</p>
         </div>
 
         <div class="field">
-            <label for="password_confirmation">Konfirmasi Password Baru</label>
+            <label for="password_confirmation">Ulangi Kata Sandi Baru</label>
             <input id="password_confirmation"
                    type="password"
                    name="password_confirmation"
-                   placeholder="Ulangi password baru"
+                   minlength="8"
+                   placeholder="Ketik ulang kata sandi baru"
                    autocomplete="new-password"
                    required>
-            @error('password_confirmation')
-                <p class="error-text">{{ $message }}</p>
-            @enderror
+            <p class="error-text" @if(! $errors->has('password_confirmation')) hidden @endif>{{ $errors->first('password_confirmation') }}</p>
         </div>
 
         <button type="submit" class="primary">
-            Simpan Password Baru
+            Simpan Kata Sandi Baru
         </button>
     </form>
 

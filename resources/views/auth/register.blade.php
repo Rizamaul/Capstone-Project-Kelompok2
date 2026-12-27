@@ -122,11 +122,19 @@
       background: #fff5f5;
     }
 
+    .hint-text {
+      margin: 5px 0 0;
+      font-size: .78rem;
+      color: #6b7280;
+    }
+
     .error-text {
       margin: 4px 0 0;
       font-size: .8rem;
       color: #dc2626;
     }
+
+    .req { color: #dc2626; }
 
     .password { display: flex; gap: 8px; }
 
@@ -186,7 +194,7 @@
       <x-assistin-brand :size="44" />
 
       <h1>Daftar Akun Baru</h1>
-      <p>Pilih peran Anda untuk memulai pendaftaran dan penyesuaian profil sistem.</p>
+      <p>Pilih peran Anda untuk memulai pendaftaran. Semua kolom bertanda <span class="req">*</span> wajib diisi.</p>
     </header>
 
     <div class="roles" role="group" aria-label="Pilih peran">
@@ -200,27 +208,27 @@
       </div>
     @endif
 
-    <form id="register" method="POST" action="{{ route('register') }}">
+    <form id="register" method="POST" action="{{ route('register') }}" novalidate>
       @csrf
       <input type="hidden" id="role-input" name="role" value="{{ $activeRole }}">
 
       <div class="field">
-        <label for="username">Username</label>
+        <label for="username">Username <span class="req" aria-hidden="true">*</span></label>
         <input id="username"
                name="username"
                value="{{ old('username') }}"
                autocomplete="username"
                minlength="4"
-               placeholder="Minimal 4 karakter (contoh: rizamaulana)"
+               maxlength="50"
+               placeholder="Contoh: rizamaulana"
                class="{{ $errors->has('username') ? 'is-invalid' : '' }}"
                required>
-        @error('username')
-          <p class="error-text">{{ $message }}</p>
-        @enderror
+        <p class="hint-text">Minimal 4 karakter (huruf, angka, tanda hubung, atau garis bawah).</p>
+        <p class="error-text" id="err-username" @if(! $errors->has('username')) hidden @endif>{{ $errors->first('username') }}</p>
       </div>
 
       <div class="field">
-        <label for="password">Password</label>
+        <label for="password">Kata Sandi <span class="req" aria-hidden="true">*</span></label>
         <div class="password">
           <input id="password"
                  name="password"
@@ -232,101 +240,107 @@
                  required>
           <button class="toggle" type="button" data-toggle="password" aria-controls="password">Tampilkan</button>
         </div>
-        @error('password')
-          <p class="error-text">{{ $message }}</p>
-        @enderror
+        <p class="error-text" id="err-password" @if(! $errors->has('password')) hidden @endif>{{ $errors->first('password') }}</p>
       </div>
 
       <div class="field">
-        <label for="confirm">Ulang Password</label>
+        <label for="confirm">Ulangi Kata Sandi <span class="req" aria-hidden="true">*</span></label>
         <div class="password">
           <input id="confirm"
                  name="password_confirmation"
                  type="password"
                  autocomplete="new-password"
                  minlength="8"
-                 placeholder="Ulangi kata sandi"
+                 placeholder="Ketik ulang kata sandi"
                  class="{{ $errors->has('password_confirmation') ? 'is-invalid' : '' }}"
                  required>
           <button class="toggle" type="button" data-toggle="confirm" aria-controls="confirm">Tampilkan</button>
         </div>
-        @error('password_confirmation')
-          <p class="error-text">{{ $message }}</p>
-        @enderror
+        <p class="error-text" id="err-confirm" @if(! $errors->has('password_confirmation')) hidden @endif>{{ $errors->first('password_confirmation') }}</p>
       </div>
 
       <div class="field">
-        <label for="full-name">Nama Lengkap</label>
+        <label for="full-name">Nama Lengkap <span class="req" aria-hidden="true">*</span></label>
         <input id="full-name"
                name="name"
                value="{{ old('name') }}"
                autocomplete="name"
-               placeholder="Masukkan nama lengkap Anda"
+               placeholder="Masukkan nama lengkap"
                class="{{ $errors->has('name') ? 'is-invalid' : '' }}"
                required>
-        @error('name')
-          <p class="error-text">{{ $message }}</p>
-        @enderror
+        <p class="error-text" id="err-name" @if(! $errors->has('name')) hidden @endif>{{ $errors->first('name') }}</p>
       </div>
 
       <div class="field">
         <label id="identity-label" for="identity">
-          {{ $activeRole === 'dosen' ? 'NIP' : 'Nomor Induk Mahasiswa (NIM)' }}
+          {{ $activeRole === 'dosen' ? 'NIP' : 'Nomor Induk Mahasiswa (NIM)' }} <span class="req" aria-hidden="true">*</span>
         </label>
         <input id="identity"
                name="identity_number"
                value="{{ old('identity_number') }}"
                inputmode="numeric"
                pattern="[0-9]+"
-               title="Masukkan angka saja"
-               placeholder="{{ $activeRole === 'dosen' ? 'Masukkan NIP aktif Anda' : 'Masukkan NIM aktif Anda' }}"
+               maxlength="30"
+               placeholder="{{ $activeRole === 'dosen' ? 'Masukkan NIP aktif' : 'Masukkan NIM aktif' }}"
                class="{{ $errors->has('identity_number') ? 'is-invalid' : '' }}"
                required>
-        @error('identity_number')
-          <p class="error-text">{{ $message }}</p>
-        @enderror
+        <p class="error-text" id="err-identity" @if(! $errors->has('identity_number')) hidden @endif>{{ $errors->first('identity_number') }}</p>
+      </div>
+
+      <div id="dosen-code-field" class="field" @if($activeRole !== 'dosen') hidden @endif>
+        <label for="dosen-code">Kode Registrasi Dosen <span class="req" aria-hidden="true">*</span></label>
+        <div class="password">
+          <input id="dosen-code"
+                 name="dosen_code"
+                 type="password"
+                 value="{{ old('dosen_code') }}"
+                 autocomplete="off"
+                 placeholder="Masukkan kode akses dosen"
+                 class="{{ $errors->has('dosen_code') ? 'is-invalid' : '' }}"
+                 @if($activeRole === 'dosen') required @endif>
+          <button class="toggle" type="button" data-toggle="dosen-code" aria-controls="dosen-code">Tampilkan</button>
+        </div>
+        <p class="hint-text">Khusus Dosen: diperlukan kode akses resmi dari administrator/prodi.</p>
+        <p class="error-text" id="err-dosen-code" @if(! $errors->has('dosen_code')) hidden @endif>{{ $errors->first('dosen_code') }}</p>
       </div>
 
       <div class="contact">
         <div class="field">
-          <label for="email">Email (Wajib)</label>
+          <label for="email">Email <span class="req" aria-hidden="true">*</span></label>
           <input id="email"
                  name="email"
                  type="email"
                  value="{{ old('email') }}"
                  autocomplete="email"
-                 placeholder="contoh@universitaspertamina.ac.id"
+                 placeholder="nama@universitaspertamina.ac.id"
                  class="{{ $errors->has('email') ? 'is-invalid' : '' }}"
                  required>
-          @error('email')
-            <p class="error-text">{{ $message }}</p>
-          @enderror
+          <p class="error-text" id="err-email" @if(! $errors->has('email')) hidden @endif>{{ $errors->first('email') }}</p>
         </div>
         <div class="field">
-          <label for="phone">Nomor Telepon (Wajib)</label>
+          <label for="phone">Nomor Telepon <span class="req" aria-hidden="true">*</span></label>
           <input id="phone"
                  name="phone"
                  type="tel"
+                 inputmode="tel"
                  value="{{ old('phone') }}"
                  autocomplete="tel"
+                 minlength="8"
+                 maxlength="20"
+                 pattern="[0-9+\-\s()]{8,20}"
                  placeholder="081234567890"
                  class="{{ $errors->has('phone') ? 'is-invalid' : '' }}"
                  required>
-          @error('phone')
-            <p class="error-text">{{ $message }}</p>
-          @enderror
+          <p class="error-text" id="err-phone" @if(! $errors->has('phone')) hidden @endif>{{ $errors->first('phone') }}</p>
         </div>
       </div>
 
       <div>
         <label class="consent">
-          <input type="checkbox" name="terms" value="1" @checked(old('terms')) required>
-          <span>Saya menyetujui Ketentuan Layanan dan Kebijakan Privasi ASSISTIN serta
-            menyatakan data yang saya masukkan adalah sah sesuai yang tertera pada data Universitas.</span>
+          <input id="terms" type="checkbox" name="terms" value="1" @checked(old('terms')) required>
+          <span>Saya menyetujui <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer" style="font-weight: 600; text-decoration: underline;">Ketentuan Layanan</a> dan <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer" style="font-weight: 600; text-decoration: underline;">Kebijakan Privasi</a> ASSISTIN serta menyatakan data yang saya masukkan adalah sah sesuai yang tertera pada data Universitas. <span class="req" aria-hidden="true">*</span></span>
         </label>
-        @error('terms')
-          <p class="error-text">{{ $message }}</p>
-        @enderror
+        <p class="error-text" id="err-terms" @if(! $errors->has('terms')) hidden @endif>{{ $errors->first('terms') }}</p>
       </div>
 
       <button id="submit" class="primary" type="submit">Daftar Akun Sekarang</button>
@@ -345,19 +359,27 @@
     const loginBaseUrl = @json(route('login'));
     let role = @json($activeRole);
 
-    function checkPasswords() {
-      confirm.setCustomValidity(
-        confirm.value && password.value !== confirm.value
-          ? 'Kata sandi tidak cocok.'
-          : ''
-      );
+    function setError(inputId, errorId, message) {
+      const input = $(inputId);
+      const err = $(errorId);
+      if (message) {
+        if (input && input.type !== 'checkbox') input.classList.add('is-invalid');
+        err.textContent = message;
+        err.hidden = false;
+      } else {
+        if (input && input.type !== 'checkbox') input.classList.remove('is-invalid');
+        err.textContent = '';
+        err.hidden = true;
+      }
     }
 
     function setVisibility(button, visible) {
       const input = $(button.dataset.toggle);
       input.type = visible ? 'text' : 'password';
       button.textContent = visible ? 'Sembunyikan' : 'Tampilkan';
-      const label = input.id === 'confirm' ? 'konfirmasi kata sandi' : 'kata sandi';
+      const label = input.id === 'confirm'
+        ? 'ulangi kata sandi'
+        : (input.id === 'dosen-code' ? 'kode registrasi dosen' : 'kata sandi');
       button.setAttribute('aria-label', `${button.textContent} ${label}`);
     }
 
@@ -369,14 +391,22 @@
         item.setAttribute('aria-pressed', item.dataset.role === role ? 'true' : 'false');
       });
 
-      $('identity-label').textContent = role === 'dosen' ? 'NIP' : 'Nomor Induk Mahasiswa (NIM)';
-      $('identity').placeholder = role === 'dosen'
-        ? 'Masukkan NIP aktif Anda'
-        : 'Masukkan NIM aktif Anda';
+      const isDosen = role === 'dosen';
+      $('identity-label').innerHTML = `${isDosen ? 'NIP' : 'Nomor Induk Mahasiswa (NIM)'} <span class="req" aria-hidden="true">*</span>`;
+      $('identity').placeholder = isDosen
+        ? 'Masukkan NIP aktif'
+        : 'Masukkan NIM aktif';
+      $('dosen-code-field').hidden = !isDosen;
+      $('dosen-code').required = isDosen;
+      if (!isDosen) {
+        $('dosen-code').value = '';
+        setError('dosen-code', 'err-dosen-code', '');
+      }
       $('login-link').href = `${loginBaseUrl}?role=${encodeURIComponent(role)}`;
 
       if (clearIdentity) {
         $('identity').value = '';
+        setError('identity', 'err-identity', '');
       }
     }
 
@@ -395,7 +425,89 @@
       });
     });
 
-    form.addEventListener('input', checkPasswords);
+    const clearBindings = [
+      ['username', 'err-username'],
+      ['password', 'err-password'],
+      ['confirm', 'err-confirm'],
+      ['full-name', 'err-name'],
+      ['identity', 'err-identity'],
+      ['dosen-code', 'err-dosen-code'],
+      ['email', 'err-email'],
+      ['phone', 'err-phone'],
+    ];
+    clearBindings.forEach(([inputId, errId]) => {
+      $(inputId).addEventListener('input', () => setError(inputId, errId, ''));
+    });
+    $('terms').addEventListener('change', () => setError('terms', 'err-terms', ''));
+
+    form.addEventListener('submit', (event) => {
+      let firstInvalid = null;
+      const mark = (inputId, errId, msg) => {
+        setError(inputId, errId, msg);
+        if (msg && !firstInvalid) firstInvalid = $(inputId);
+      };
+
+      const usernameVal = $('username').value.trim();
+      if (!usernameVal) {
+        mark('username', 'err-username', 'Username wajib diisi.');
+      } else if (usernameVal.length < 4) {
+        mark('username', 'err-username', 'Username minimal 4 karakter.');
+      } else if (!/^[A-Za-z0-9_-]+$/.test(usernameVal)) {
+        mark('username', 'err-username', 'Username hanya boleh huruf, angka, tanda hubung, atau garis bawah.');
+      }
+
+      if (!password.value) {
+        mark('password', 'err-password', 'Kata sandi wajib diisi.');
+      } else if (password.value.length < 8) {
+        mark('password', 'err-password', 'Kata sandi minimal 8 karakter.');
+      }
+
+      if (!confirm.value) {
+        mark('confirm', 'err-confirm', 'Ulangi kata sandi wajib diisi.');
+      } else if (confirm.value !== password.value) {
+        mark('confirm', 'err-confirm', 'Konfirmasi kata sandi tidak cocok.');
+      }
+
+      if (!$('full-name').value.trim()) {
+        mark('full-name', 'err-name', 'Nama lengkap wajib diisi.');
+      }
+
+      const idVal = $('identity').value.trim();
+      const idName = role === 'dosen' ? 'NIP' : 'NIM';
+      if (!idVal) {
+        mark('identity', 'err-identity', `${idName} wajib diisi.`);
+      } else if (!/^[0-9]+$/.test(idVal)) {
+        mark('identity', 'err-identity', `${idName} hanya boleh berisi angka.`);
+      }
+
+      if (role === 'dosen' && !$('dosen-code').value.trim()) {
+        mark('dosen-code', 'err-dosen-code', 'Kode registrasi dosen wajib diisi.');
+      }
+
+      const emailVal = $('email').value.trim();
+      if (!emailVal) {
+        mark('email', 'err-email', 'Alamat email wajib diisi.');
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        mark('email', 'err-email', 'Format alamat email tidak valid.');
+      }
+
+      const phoneVal = $('phone').value.trim();
+      const digitsOnly = phoneVal.replace(/\D/g, '');
+      if (!phoneVal) {
+        mark('phone', 'err-phone', 'Nomor telepon wajib diisi.');
+      } else if (!/^[0-9+\-\s()]+$/.test(phoneVal) || digitsOnly.length < 8 || phoneVal.length > 20) {
+        mark('phone', 'err-phone', 'Nomor telepon harus berupa angka yang valid (8–20 karakter, minimal 8 digit).');
+      }
+
+      if (!$('terms').checked) {
+        mark('terms', 'err-terms', 'Anda harus menyetujui Ketentuan Layanan dan Kebijakan Privasi ASSISTIN.');
+      }
+
+      if (firstInvalid) {
+        event.preventDefault();
+        firstInvalid.focus();
+      }
+    });
 
     applyRole(role, false);
   </script>

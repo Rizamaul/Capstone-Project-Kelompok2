@@ -16,7 +16,7 @@ class PortalAuthIntegrationTest extends TestCase
         $this->get('/login')->assertOk()->assertSee('Selamat Datang')->assertSee('Username atau Email');
         $this->get('/login-dosen')->assertOk()->assertSee('Masuk ke Portal Dosen');
         $this->get('/register')->assertOk()->assertSee('Daftar Akun Baru')->assertSee('Nomor Induk Mahasiswa (NIM)');
-        $this->get('/register-dosen')->assertOk()->assertSee('Daftar Akun Baru')->assertSee('NIP');
+        $this->get('/register-dosen')->assertOk()->assertSee('Daftar Akun Baru')->assertSee('NIP')->assertSee('Kode Registrasi Dosen');
     }
 
     public function test_dosen_can_register_with_portal_fields_and_redirect_to_dosen_dashboard(): void
@@ -26,6 +26,7 @@ class PortalAuthIntegrationTest extends TestCase
             'username' => 'fathir_dosen',
             'name' => 'Dr. Fathir Marwan',
             'identity_number' => '198801012015041001',
+            'dosen_code' => config('auth.dosen_registration_code'),
             'email' => 'fathir.dosen@example.com',
             'phone' => '081234567890',
             'password' => 'password123',
@@ -47,6 +48,64 @@ class PortalAuthIntegrationTest extends TestCase
             ->assertOk()
             ->assertSee('Dr. Fathir Marwan')
             ->assertSee('NIP 198801012015041001');
+    }
+
+    public function test_dosen_registration_is_rejected_without_valid_dosen_code(): void
+    {
+        $missing = $this->post('/register', [
+            'role' => 'dosen',
+            'username' => 'calon_dosen_1',
+            'name' => 'Mahasiswa Iseng',
+            'identity_number' => '198801012015041002',
+            'email' => 'iseng1@example.com',
+            'phone' => '081234567891',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ]);
+
+        $missing->assertSessionHasErrors('dosen_code');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'iseng1@example.com']);
+
+        $wrong = $this->post('/register', [
+            'role' => 'dosen',
+            'username' => 'calon_dosen_2',
+            'name' => 'Mahasiswa Iseng 2',
+            'identity_number' => '198801012015041003',
+            'dosen_code' => 'KODE-SALAH',
+            'email' => 'iseng2@example.com',
+            'phone' => '081234567892',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ]);
+
+        $wrong->assertSessionHasErrors('dosen_code');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'iseng2@example.com']);
+    }
+
+    public function test_dosen_registration_is_blocked_when_dosen_code_is_not_configured(): void
+    {
+        config(['auth.dosen_registration_code' => '']);
+
+        $response = $this->post('/register', [
+            'role' => 'dosen',
+            'username' => 'calon_dosen_3',
+            'name' => 'Dosen Tanpa Config',
+            'identity_number' => '198801012015041004',
+            'dosen_code' => 'DOSEN-ASSISTIN-2026',
+            'email' => 'iseng3@example.com',
+            'phone' => '081234567893',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ]);
+
+        $response->assertSessionHasErrors('dosen_code');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'iseng3@example.com']);
     }
 
     public function test_mahasiswa_can_register_and_login_with_username_and_cross_role_is_blocked(): void
@@ -80,5 +139,60 @@ class PortalAuthIntegrationTest extends TestCase
         $this->assertAuthenticatedAs($user);
 
         $this->get('/dashboard')->assertRedirect(route('mahasiswa.dashboard'));
+    }
+
+    public function test_legal_pages_custom_404_and_consistent_auth_ui_render_cleanly(): void
+    {
+        $this->get(route('legal.terms'))
+            ->assertOk()
+            ->assertSee('Ketentuan Layanan ASSISTIN');
+
+        $this->get(route('legal.privacy'))
+            ->assertOk()
+            ->assertSee('Kebijakan Privasi ASSISTIN');
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee(route('legal.terms'), false)
+            ->assertSee(route('legal.privacy'), false)
+            ->assertSee('Ulangi Kata Sandi')
+            ->assertSee('novalidate', false)
+            ->assertDontSee('Ulang Password')
+            ->assertDontSee('Email (Wajib)');
+
+        $this->get('/halaman-yang-tidak-pernah-ada')
+            ->assertNotFound()
+            ->assertSee('Halaman Tidak Ditemukan')
+            ->assertSee('Ke Halaman Masuk');
+    }
+
+    public function test_registration_rejects_non_numeric_phone_numbers(): void
+    {
+        $this->post('/register', [
+            'role' => 'mahasiswa',
+            'username' => 'mhs_telepon_1',
+            'name' => 'Mahasiswa Telepon',
+            'identity_number' => '105222111',
+            'email' => 'telp1@example.com',
+            'phone' => 'abcdefgh',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ])->assertSessionHasErrors('phone');
+
+        $this->post('/register', [
+            'role' => 'mahasiswa',
+            'username' => 'mhs_telepon_2',
+            'name' => 'Mahasiswa Telepon 2',
+            'identity_number' => '105222112',
+            'email' => 'telp2@example.com',
+            'phone' => '--------',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ])->assertSessionHasErrors('phone');
+
+        $this->assertDatabaseMissing('users', ['email' => 'telp1@example.com']);
+        $this->assertDatabaseMissing('users', ['email' => 'telp2@example.com']);
     }
 }

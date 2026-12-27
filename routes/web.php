@@ -29,6 +29,9 @@ Route::get('/', function (): RedirectResponse {
         : redirect()->route('login');
 })->name('home');
 
+Route::view('/ketentuan-layanan', 'legal.terms')->name('legal.terms');
+Route::view('/kebijakan-privasi', 'legal.privacy')->name('legal.privacy');
+
 Route::get('/dashboard', function () {
     $user = auth()->user();
 

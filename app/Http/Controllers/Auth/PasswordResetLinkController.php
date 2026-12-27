@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class PasswordResetLinkController extends Controller
 {
@@ -29,22 +31,41 @@ class PasswordResetLinkController extends Controller
     {
         $request->validate([
             'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        try {
+            $status = Password::sendResetLink(
+                $request->only('email')
+            );
+        } catch (Throwable $exception) {
+            Log::error('Gagal mengirim email reset kata sandi: '.$exception->getMessage());
 
-        if ($status !== Password::RESET_LINK_SENT) {
             return back()
                 ->withInput($request->only('email'))
-                ->withErrors(['email' => __($status)]);
+                ->withErrors([
+                    'email' => 'Gagal mengirim email reset kata sandi. Periksa konfigurasi SMTP server pada .env.',
+                ]);
         }
 
-        $redirect = back()->with('status', __($status));
+        if ($status !== Password::RESET_LINK_SENT) {
+            $message = match ($status) {
+                Password::INVALID_USER => 'Alamat email tersebut tidak terdaftar di sistem ASSISTIN.',
+                Password::RESET_THROTTLED => 'Terlalu banyak permintaan reset kata sandi. Silakan tunggu sebentar lalu coba lagi.',
+                default => 'Permintaan reset kata sandi tidak dapat diproses saat ini.',
+            };
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => $message]);
+        }
+
+        $redirect = back()->with(
+            'status',
+            'Tautan reset kata sandi telah dikirim ke email Anda. Silakan periksa kotak masuk atau folder spam.'
+        );
 
         // When running locally with the log mail driver (no real SMTP server), surface a one-click reset URL.
         if (app()->isLocal() && config('mail.default') === 'log') {

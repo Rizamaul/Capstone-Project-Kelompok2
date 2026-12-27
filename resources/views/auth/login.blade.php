@@ -243,7 +243,7 @@
       <div class="alert alert-error" role="alert">{{ $loginError }}</div>
     @endif
 
-    <form id="login-form" method="POST" action="{{ route('login') }}">
+    <form id="login-form" method="POST" action="{{ route('login') }}" novalidate>
       @csrf
       <input type="hidden" id="role-input" name="role" value="{{ $activeRole }}">
 
@@ -254,30 +254,26 @@
                type="text"
                value="{{ old('login') }}"
                autocomplete="username"
-               placeholder="Masukkan username atau email Anda"
+               placeholder="Masukkan username atau email"
                class="{{ $loginError ? 'is-invalid' : '' }}"
                required
                autofocus>
-        @if ($loginError)
-          <p class="error-text">{{ $loginError }}</p>
-        @endif
+        <p class="error-text" id="login-client-error" @if(! $loginError) hidden @endif>{{ $loginError }}</p>
       </div>
 
       <div class="field">
-        <label for="password">Password</label>
+        <label for="password">Kata Sandi</label>
         <div class="password">
           <input id="password"
                  name="password"
                  type="password"
                  autocomplete="current-password"
-                 placeholder="Masukkan password Anda"
+                 placeholder="Masukkan kata sandi Anda"
                  class="{{ $errors->has('password') ? 'is-invalid' : '' }}"
                  required>
-          <button class="toggle" id="toggle" type="button" aria-controls="password">Tampilkan</button>
+          <button class="toggle" id="toggle" type="button" aria-controls="password" aria-label="Tampilkan kata sandi">Tampilkan</button>
         </div>
-        @error('password')
-          <p class="error-text">{{ $message }}</p>
-        @enderror
+        <p class="error-text" id="password-client-error" @if(! $errors->has('password')) hidden @endif>{{ $errors->first('password') }}</p>
       </div>
 
       <div class="options">
@@ -342,6 +338,21 @@
     function setPasswordVisibility(visible) {
       $('password').type = visible ? 'text' : 'password';
       $('toggle').textContent = visible ? 'Sembunyikan' : 'Tampilkan';
+      $('toggle').setAttribute('aria-label', `${$('toggle').textContent} kata sandi`);
+    }
+
+    function setFieldError(inputId, errorId, message) {
+      const input = $(inputId);
+      const err = $(errorId);
+      if (message) {
+        input.classList.add('is-invalid');
+        err.textContent = message;
+        err.hidden = false;
+      } else {
+        input.classList.remove('is-invalid');
+        err.textContent = '';
+        err.hidden = true;
+      }
     }
 
     tabs.forEach(tab => {
@@ -356,6 +367,9 @@
       setPasswordVisibility($('password').type === 'password');
     });
 
+    $('login').addEventListener('input', () => setFieldError('login', 'login-client-error', ''));
+    $('password').addEventListener('input', () => setFieldError('password', 'password-client-error', ''));
+
     $('remember').addEventListener('change', () => {
       if (!$('remember').checked) {
         try {
@@ -364,7 +378,25 @@
       }
     });
 
-    $('login-form').addEventListener('submit', () => {
+    $('login-form').addEventListener('submit', (event) => {
+      let firstInvalid = null;
+
+      if (!$('login').value.trim()) {
+        setFieldError('login', 'login-client-error', 'Username atau email wajib diisi.');
+        firstInvalid = firstInvalid || $('login');
+      }
+
+      if (!$('password').value) {
+        setFieldError('password', 'password-client-error', 'Kata sandi wajib diisi.');
+        firstInvalid = firstInvalid || $('password');
+      }
+
+      if (firstInvalid) {
+        event.preventDefault();
+        firstInvalid.focus();
+        return;
+      }
+
       try {
         if ($('remember').checked) {
           localStorage.setItem(storageKey(), $('login').value.trim());

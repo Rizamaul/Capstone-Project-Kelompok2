@@ -23,11 +23,34 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->create(['name' => 'Riza Dosen']);
 
-        $this->post('/forgot-password', ['email' => $user->email]);
+        $response = $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        $response->assertSessionHas('status', 'Tautan reset kata sandi telah dikirim ke email Anda. Silakan periksa kotak masuk atau folder spam.');
+
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+            $mail = $notification->toMail($user);
+            $this->assertSame('Reset Kata Sandi Akun ASSISTIN', $mail->subject);
+            $rendered = view($mail->view, $mail->viewData)->render();
+            $this->assertStringContainsString('Atur Ulang Kata Sandi', $rendered);
+            $this->assertStringContainsString('60 menit', $rendered);
+
+            return true;
+        });
+    }
+
+    public function test_reset_password_rejects_unregistered_email_in_indonesian(): void
+    {
+        $response = $this->from('/forgot-password')
+            ->post('/forgot-password', ['email' => 'tidak-ada@example.com']);
+
+        $response->assertRedirect('/forgot-password')
+            ->assertSessionHasErrors('email');
+        $this->assertStringContainsString(
+            'tidak terdaftar',
+            session('errors')->first('email')
+        );
     }
 
     public function test_reset_password_screen_can_be_rendered(): void

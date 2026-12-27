@@ -2,7 +2,7 @@
     <div class="auth-header">
         <x-assistin-brand :size="40" />
         <h1>Lupa Kata Sandi?</h1>
-        <p>Masukkan alamat email akun ASSISTIN Anda, dan kami akan mengirimkan tautan untuk mengatur ulang password.</p>
+        <p>Masukkan alamat email akun ASSISTIN Anda, dan kami akan mengirimkan tautan untuk mengatur ulang kata sandi.</p>
     </div>
 
     @if (session('status'))
@@ -16,14 +16,14 @@
                     </p>
                     <a href="{{ session('local_reset_url') }}"
                        style="display: inline-block; padding: 8px 14px; border-radius: 6px; background: #2058b2; color: #fff; font-weight: 600; font-size: .82rem; text-decoration: none;">
-                        Buka Halaman Reset Password →
+                        Buka Halaman Reset Kata Sandi →
                     </a>
                 </div>
             @endif
         </div>
     @endif
 
-    <form method="POST" action="{{ route('password.email') }}">
+    <form method="POST" action="{{ route('password.email') }}" novalidate data-validate-id>
         @csrf
 
         <div class="field">
@@ -32,20 +32,18 @@
                    type="email"
                    name="email"
                    value="{{ old('email') }}"
-                   placeholder="contoh@universitaspertamina.ac.id"
+                   placeholder="nama@universitaspertamina.ac.id"
                    required
                    autofocus>
-            @error('email')
-                <p class="error-text">{{ $message }}</p>
-            @enderror
+            <p class="error-text" @if(! $errors->has('email')) hidden @endif>{{ $errors->first('email') }}</p>
         </div>
 
         <button type="submit" class="primary">
-            Kirim Tautan Reset Password
+            Kirim Tautan Reset Kata Sandi
         </button>
     </form>
 
     <p class="auth-footer">
-        Sudah ingat password? <a href="{{ route('login') }}">Kembali ke Halaman Masuk ›</a>
+        Sudah ingat kata sandi? <a href="{{ route('login') }}">Kembali ke Halaman Masuk ›</a>
     </p>
 </x-guest-layout>

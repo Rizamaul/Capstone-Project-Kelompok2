@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Models\PembayaranHonor;
 use App\Models\Pendaftaran;
 use App\Models\Timesheet;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +26,27 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
+        ResetPassword::toMailUsing(function (object $notifiable, string $token): MailMessage {
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+            $broker = (string) config('auth.defaults.passwords', 'users');
+            $expireMinutes = (int) config("auth.passwords.{$broker}.expire", 60);
+
+            return (new MailMessage)
+                ->subject('Reset Kata Sandi Akun ASSISTIN')
+                ->view('emails.reset-password', [
+                    'url' => $url,
+                    'userName' => $notifiable->name ?? null,
+                    'expireMinutes' => $expireMinutes,
+                ]);
+        });
+
         View::composer('layouts.dosen', function ($view): void {
             $dosenNotifications = $this->buildDosenNotifications(8);
 

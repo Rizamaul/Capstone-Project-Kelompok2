@@ -93,17 +93,13 @@ class KelolaKerjaService
             ->when($ignoreTimesheetId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreTimesheetId));
 
         $weeklyUsed = (float) (clone $base)
-            ->whereBetween('tanggal', [
-                $referenceDate->copy()->startOfWeek()->toDateString(),
-                $referenceDate->copy()->endOfWeek()->toDateString(),
-            ])
+            ->whereDate('tanggal', '>=', $referenceDate->copy()->startOfWeek()->toDateString())
+            ->whereDate('tanggal', '<=', $referenceDate->copy()->endOfWeek()->toDateString())
             ->sum('jumlah_jam');
 
         $monthlyUsed = (float) (clone $base)
-            ->whereBetween('tanggal', [
-                $referenceDate->copy()->startOfMonth()->toDateString(),
-                $referenceDate->copy()->endOfMonth()->toDateString(),
-            ])
+            ->whereDate('tanggal', '>=', $referenceDate->copy()->startOfMonth()->toDateString())
+            ->whereDate('tanggal', '<=', $referenceDate->copy()->endOfMonth()->toDateString())
             ->sum('jumlah_jam');
 
         return [

@@ -157,5 +157,52 @@
     <main class="auth-card">
         {{ $slot }}
     </main>
+    <script>
+        document.querySelectorAll('form[data-validate-id]').forEach(form => {
+            const fields = [...form.querySelectorAll('.field input')];
+            fields.forEach(input => {
+                input.addEventListener('input', () => {
+                    input.style.borderColor = '';
+                    const err = input.closest('.field')?.querySelector('.error-text');
+                    if (err) { err.textContent = ''; err.hidden = true; }
+                });
+            });
+
+            form.addEventListener('submit', event => {
+                let firstInvalid = null;
+                fields.forEach(input => {
+                    const err = input.closest('.field')?.querySelector('.error-text');
+                    if (!err) return;
+                    const val = input.value.trim();
+                    let msg = '';
+
+                    if (input.required && !val) {
+                        msg = input.type === 'email' ? 'Alamat email wajib diisi.' : 'Kata sandi wajib diisi.';
+                    } else if (input.type === 'email' && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                        msg = 'Format alamat email tidak valid.';
+                    } else if (input.minLength > 0 && val.length < input.minLength) {
+                        msg = `Minimal ${input.minLength} karakter.`;
+                    } else if (input.name === 'password_confirmation') {
+                        const mainPw = form.querySelector('input[name="password"]');
+                        if (mainPw && input.value !== mainPw.value) {
+                            msg = 'Konfirmasi kata sandi tidak cocok.';
+                        }
+                    }
+
+                    if (msg) {
+                        input.style.borderColor = '#dc2626';
+                        err.textContent = msg;
+                        err.hidden = false;
+                        if (!firstInvalid) firstInvalid = input;
+                    }
+                });
+
+                if (firstInvalid) {
+                    event.preventDefault();
+                    firstInvalid.focus();
+                }
+            });
+        });
+    </script>
 </body>
 </html>
