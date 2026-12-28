@@ -193,10 +193,10 @@
                 </span>
             </div>
 
-            <!-- Tombol Eksport PDF -->
+            <!-- Tombol Ekspor PDF -->
             <a href="{{ route('dosen.timesheet.export-pdf', request()->query()) }}" class="px-4 py-2.5 bg-[#EFF5FF] border border-blue-200/60 rounded-xl text-xs font-semibold text-[#1E5EFF] hover:bg-blue-100 transition-colors flex items-center gap-2 cursor-pointer">
                 <span class="text-red-500 font-bold">📄</span>
-                Eksport PDF
+                Ekspor PDF
             </a>
 
             <!-- Tombol Refresh -->

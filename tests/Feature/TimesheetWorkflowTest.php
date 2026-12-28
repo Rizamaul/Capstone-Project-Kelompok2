@@ -74,7 +74,7 @@ class TimesheetWorkflowTest extends TestCase
         $response = $this->get('/mahasiswa/timesheet');
 
         $response->assertOk()
-            ->assertSee('Riwayat TimeSheet')
+            ->assertSee('Riwayat Timesheet')
             ->assertSee($lowongan->kode.' · '.$lowongan->mata_kuliah)
             ->assertSee('Belum ada timesheet.');
     }

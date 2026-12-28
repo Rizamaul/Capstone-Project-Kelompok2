@@ -188,4 +188,44 @@ class ProfileTest extends TestCase
             ->assertSessionHasErrors(['program_studi', 'nama_bank', 'nomor_rekening'])
             ->assertRedirect('/profile/edit');
     }
+
+    public function test_mahasiswa_cannot_modify_existing_nim_from_profile(): void
+    {
+        $mahasiswa = User::factory()->create([
+            'role' => 'mahasiswa',
+            'nim_nip' => '105223045',
+            'identity_number' => '105223045',
+        ]);
+
+        $this->actingAs($mahasiswa)
+            ->get('/profile/edit')
+            ->assertOk()
+            ->assertSee('readonly', false)
+            ->assertSee('NIM dikunci sesuai data registrasi');
+
+        $this->actingAs($mahasiswa)
+            ->patch('/profile', [
+                'name' => $mahasiswa->name,
+                'email' => $mahasiswa->email,
+                'nim_nip' => '999999999',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $mahasiswa->refresh();
+        $this->assertSame('105223045', $mahasiswa->nim_nip);
+        $this->assertSame('105223045', $mahasiswa->identity_number);
+    }
+
+    public function test_forbidden_route_renders_indonesian_403_page(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+
+        $this->actingAs($mahasiswa)
+            ->get('/dosen/dashboard')
+            ->assertForbidden()
+            ->assertSee('ERROR 403')
+            ->assertSee('Akses Ditolak')
+            ->assertSee('Kembali ke Dashboard');
+    }
 }

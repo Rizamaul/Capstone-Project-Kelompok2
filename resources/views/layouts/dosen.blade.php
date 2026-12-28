@@ -14,22 +14,38 @@
 <body class="bg-[#F8F9FA] font-sans antialiased text-gray-800 overflow-x-hidden">
 
     <!-- Container Utama Full Screen -->
-    <div class="flex min-h-screen w-full relative" x-data="portalLayout">
+    <div class="flex min-h-screen w-full relative" x-data="portalLayout" @keydown.escape.window="closeMobileMenu()">
         
+        <!-- Backdrop Mobile -->
+        <div x-show="mobileMenuOpen"
+             x-cloak
+             @click="closeMobileMenu()"
+             class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs md:hidden"
+             aria-hidden="true"></div>
+
         <!-- SIDEBAR KIRI -->
         <aside id="portal-sidebar"
                :data-collapsed="sidebarCollapsed ? 'true' : 'false'"
+               :class="mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
                @click="handleSidebarClick($event)"
                title="Klik sidebar untuk meluaskan / menciutkan"
-               class="portal-sidebar fixed inset-y-0 left-0 z-30 flex w-[260px] cursor-pointer flex-col justify-between border-r border-gray-200 bg-white p-5 transition-[width] duration-300 ease-in-out md:p-6">
+               class="portal-sidebar fixed inset-y-0 left-0 z-50 flex w-[260px] cursor-pointer flex-col justify-between border-r border-gray-200 bg-white p-5 transition-[transform,width] duration-300 ease-in-out md:z-30 md:p-6">
             <div>
                 <!-- Logo & Brand ASSISTIN -->
-                <div class="mb-8 flex items-center gap-3">
-                    <img src="{{ asset('images/logo-assistin.svg') }}" alt="Logo ASSISTIN" class="w-10 h-10 object-contain shrink-0">
-                    <div class="portal-sidebar-brand min-w-0">
-                        <h1 class="text-base font-extrabold text-[#0F172A] tracking-tight leading-none">ASSIST<span class="text-[#155DFC]">IN</span></h1>
-                        <p class="text-[9.5px] text-slate-500 font-bold tracking-wider mt-1 uppercase whitespace-nowrap">PORTAL ASISTEN PRAKTIKUM</p>
+                <div class="mb-8 flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <img src="{{ asset('images/logo-assistin.svg') }}" alt="Logo ASSISTIN" class="w-10 h-10 object-contain shrink-0">
+                        <div class="portal-sidebar-brand min-w-0">
+                            <h1 class="text-base font-extrabold text-[#0F172A] tracking-tight leading-none">ASSIST<span class="text-[#155DFC]">IN</span></h1>
+                            <p class="text-[9.5px] text-slate-500 font-bold tracking-wider mt-1 uppercase whitespace-nowrap">PORTAL ASISTEN PRAKTIKUM</p>
+                        </div>
                     </div>
+                    <button type="button"
+                            @click.stop="closeMobileMenu()"
+                            aria-label="Tutup menu navigasi"
+                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 md:hidden cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
 
                 <!-- Navigasi Menu -->
@@ -92,12 +108,11 @@
                 @auth
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" aria-label="Log Out" title="Log Out" class="portal-sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group text-left cursor-pointer">
+                        <button type="submit" aria-label="Keluar" title="Keluar" class="portal-sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors group text-left cursor-pointer">
                             <svg class="w-5 h-5 shrink-0 text-gray-500 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                             </svg>
-                            <span class="portal-sidebar-label">Log Out</span>
-                            <span class="sr-only">Keluar</span>
+                            <span class="portal-sidebar-label">Keluar</span>
                         </button>
                     </form>
                 @endauth
@@ -105,14 +120,25 @@
         </aside>
 
         <!-- KONTEN KANAN -->
-        <div class="portal-content ml-[260px] flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-in-out">
+        <div class="portal-content ml-0 md:ml-[260px] flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-in-out">
             
             <!-- Navbar Atas  -->
             <header class="sticky top-0 z-40 flex min-h-16 w-full items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-6 md:h-20 md:px-8">
                 <div class="flex flex-1 min-w-0 items-center gap-3">
+                    <!-- Tombol Buka/Tutup Sidebar -->
+                    <button type="button"
+                            @click="toggleSidebar()"
+                            aria-label="Buka atau tutup menu navigasi"
+                            title="Menu navigasi"
+                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:border-blue-200 hover:text-[#1E5EFF] transition-colors cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+
                     <!-- Badge Semester Ganjil 2026 -->
                     <div class="hidden shrink-0 items-center sm:flex">
-                        <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-[#EDF5FF] text-[#2058B2] text-xs font-semibold rounded-xl">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-[#EDF5FF] text-[#1E5EFF] text-xs font-semibold rounded-xl">
                             <span class="w-2 h-2 rounded-full bg-[#1E5EFF]"></span>
                             <span>Semester Ganjil 2026</span>
                         </div>

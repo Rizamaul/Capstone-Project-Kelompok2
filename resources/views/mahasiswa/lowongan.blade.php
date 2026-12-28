@@ -31,7 +31,7 @@
         }
      }">
     <header>
-        <p class="text-sm font-bold text-[#2058B2]">PENGUMUMAN REKRUTMEN</p>
+        <p class="text-sm font-bold text-[#1E5EFF]">PENGUMUMAN REKRUTMEN</p>
         <h1 class="mt-2 text-2xl font-extrabold sm:text-3xl">Lowongan Asisten Praktikum</h1>
         <p class="mt-2 text-sm text-slate-500">Temukan mata kuliah yang sesuai dengan minat dan kemampuanmu.</p>
     </header>
@@ -74,7 +74,7 @@
             <article class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-xs font-bold tracking-wide text-[#2058B2]">
+                        <p class="text-xs font-bold tracking-wide text-[#1E5EFF]">
                             <span x-text="lowongan.kode"></span> · <span x-text="lowongan.sks"></span> SKS
                         </p>
                         <h2 class="mt-2 text-xl font-extrabold break-words [overflow-wrap:anywhere]" x-text="lowongan.nama"></h2>
@@ -111,13 +111,16 @@
                         <span x-show="lowongan.syarat_nilai">Nilai minimal: <span x-text="lowongan.syarat_nilai"></span></span>
                         <span x-show="!lowongan.syarat_nilai">Persyaratan tersedia di detail lowongan.</span>
                     </p>
-                    <a :href="detailUrl.replace('__ID__', lowongan.id)" class="rounded-xl bg-[#2058B2] px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">
+                    <a :href="detailUrl.replace('__ID__', lowongan.id)" class="rounded-xl bg-[#1E5EFF] px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
                         Lihat Detail →
                     </a>
                 </div>
             </article>
         </template>
-        <p x-show="filteredLowongans.length === 0" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 xl:col-span-2">
+        <p x-show="lowongans.length === 0" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 xl:col-span-2">
+            Belum ada lowongan dibuka.
+        </p>
+        <p x-show="lowongans.length > 0 && filteredLowongans.length === 0" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 xl:col-span-2">
             Tidak ada lowongan yang cocok dengan pencarian atau filter.
         </p>
     </div>

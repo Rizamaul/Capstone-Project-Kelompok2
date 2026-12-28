@@ -38,6 +38,7 @@ Alpine.data('notifBell', () => ({
 
 Alpine.data('portalLayout', () => ({
     sidebarCollapsed: false,
+    mobileMenuOpen: false,
     init() {
         try {
             this.sidebarCollapsed = localStorage.getItem('asistin_sidebar_collapsed') === '1';
@@ -45,14 +46,30 @@ Alpine.data('portalLayout', () => ({
             this.sidebarCollapsed = false;
         }
     },
+    isMobile() {
+        return window.innerWidth < 768;
+    },
     toggleCollapse() {
         this.sidebarCollapsed = !this.sidebarCollapsed;
         try {
             localStorage.setItem('asistin_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0');
         } catch {}
     },
+    toggleSidebar() {
+        if (this.isMobile()) {
+            this.mobileMenuOpen = !this.mobileMenuOpen;
+            return;
+        }
+        this.toggleCollapse();
+    },
+    closeMobileMenu() {
+        this.mobileMenuOpen = false;
+    },
     handleSidebarClick(event) {
         if (event.target.closest('nav a, button, form')) {
+            return;
+        }
+        if (this.isMobile()) {
             return;
         }
         this.toggleCollapse();

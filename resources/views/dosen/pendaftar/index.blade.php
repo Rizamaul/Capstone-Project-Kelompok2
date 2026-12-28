@@ -4,7 +4,7 @@
 <div x-data="{ selectedJobId: null }" @keydown.escape.window="selectedJobId = null">
     <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold text-[#2058B2]">Pendaftar Asisten Praktikum</h1>
+            <h1 class="text-2xl font-bold text-[#1E5EFF]">Pendaftar Asisten Praktikum</h1>
             <p class="mt-1 text-sm text-gray-500">Pilih mata kuliah untuk melihat mahasiswa yang mendaftar, lalu klik baris mahasiswa untuk membuka detailnya.</p>
         </div>
         @if(request('q'))

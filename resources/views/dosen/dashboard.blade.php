@@ -4,10 +4,10 @@
 <div class="space-y-8">
     <header class="flex flex-col justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
         <div>
-            <h1 class="text-2xl font-bold text-[#2058B2]">Dashboard Rekrutmen Asisten</h1>
+            <h1 class="text-2xl font-bold text-[#1E5EFF]">Dashboard Rekrutmen Asisten</h1>
             <p class="mt-1 text-sm text-gray-500">Ringkasan pengumuman, pendaftar, dan timesheet berdasarkan data tersimpan.</p>
         </div>
-        <a href="{{ route('dosen.lowongan.index', ['buat' => 1]) }}" class="rounded-xl bg-[#2058B2] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
+        <a href="{{ route('dosen.lowongan.index', ['buat' => 1]) }}" class="rounded-xl bg-[#1E5EFF] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700">
             + Buat pengumuman
         </a>
     </header>
@@ -58,7 +58,7 @@
                         <p class="mt-2 text-sm text-gray-600">{{ $lowongan->pendaftarans_count }} pendaftar · {{ $lowongan->review_count }} belum ditinjau · {{ $lowongan->terisi }}/{{ $lowongan->kuota }} kuota terisi</p>
                     </div>
                     <div class="flex shrink-0 gap-2">
-                        <a href="{{ route('dosen.lowongan.show', $lowongan) }}" class="rounded-lg bg-blue-50 px-4 py-2 text-sm font-semibold text-[#2058B2] hover:bg-blue-100">Detail</a>
+                        <a href="{{ route('dosen.lowongan.show', $lowongan) }}" class="rounded-lg bg-blue-50 px-4 py-2 text-sm font-semibold text-[#1E5EFF] hover:bg-blue-100">Detail</a>
                         <a href="{{ route('dosen.lowongan.edit', $lowongan) }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Edit</a>
                     </div>
                 </article>

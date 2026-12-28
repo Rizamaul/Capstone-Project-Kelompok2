@@ -82,7 +82,7 @@
             <input type="time" x-model="jamSelesai" required aria-label="Jam selesai praktikum" class="w-full rounded-xl border-gray-200 text-sm focus:border-blue-500 focus:ring-blue-500">
         </div>
         <p class="mt-1.5 text-[11px] text-gray-500">
-            Format tersimpan: <span class="font-semibold text-[#2058B2]" x-text="formattedJadwal"></span>
+            Format tersimpan: <span class="font-semibold text-[#1E5EFF]" x-text="formattedJadwal"></span>
         </p>
         @error('jadwal') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
     </div>
@@ -130,7 +130,7 @@
         <div class="flex flex-wrap gap-5">
             @foreach(['CV', 'Transkrip nilai'] as $document)
                 <label class="flex items-center gap-2 text-sm text-gray-700">
-                    <input type="checkbox" name="berkas_diminta[]" value="{{ $document }}" @checked(in_array($document, $selectedDocuments, true)) class="rounded border-gray-300 text-[#2058B2] focus:ring-blue-500">
+                    <input type="checkbox" name="berkas_diminta[]" value="{{ $document }}" @checked(in_array($document, $selectedDocuments, true)) class="rounded border-gray-300 text-[#1E5EFF] focus:ring-blue-500">
                     {{ $document }}
                 </label>
             @endforeach

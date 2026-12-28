@@ -1,5 +1,5 @@
 @extends('layouts.mahasiswa')
-@section('title', 'TimeSheet - Mahasiswa')
+@section('title', 'Timesheet - Mahasiswa')
 
 @section('content')
 <div x-data="{ 
@@ -18,7 +18,7 @@
     <div class="bg-white rounded-2xl border border-gray-200/90 p-6 sm:p-7 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div>
             <p class="text-[11px] font-bold text-[#1E5EFF] tracking-wider uppercase">JAM KERJA ASISTEN</p>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">Riwayat TimeSheet.</h1>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">Riwayat Timesheet.</h1>
             <p class="text-xs text-gray-500 mt-1">
                 Catat aktivitas asistensi setiap minggu dan pantau jam yang sudah disetujui.
             </p>
@@ -87,7 +87,7 @@
             </div>
             <div class="mt-4">
                 <p class="text-3xl font-extrabold text-gray-900">{{ count($entries) }}</p>
-                <p class="text-[11px] text-gray-400 mt-1">Riwayat pada periode pilot</p>
+                <p class="text-[11px] text-gray-400 mt-1">Seluruh aktivitas tercatat</p>
             </div>
         </div>
 

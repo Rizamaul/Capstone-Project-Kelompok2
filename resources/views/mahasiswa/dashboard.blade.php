@@ -79,7 +79,7 @@
             </div>
             <div class="mt-4">
                 <p class="text-3xl font-extrabold text-gray-900">{{ $statistik['menunggu_review'] }}</p>
-                <p class="text-[11px] text-gray-400 mt-1">TimeSheet diajukan</p>
+                <p class="text-[11px] text-gray-400 mt-1">Timesheet diajukan</p>
             </div>
         </div>
 

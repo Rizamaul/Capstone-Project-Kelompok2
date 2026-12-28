@@ -16,7 +16,7 @@
                 Rekap Semua Timesheet
             </a>
             <a href="{{ route('dosen.timesheet.export-pdf') }}" class="px-4 py-2.5 rounded-xl bg-[#EFF5FF] border border-blue-200/70 text-xs font-semibold text-[#1E5EFF] hover:bg-blue-100 transition-colors">
-                📄 Eksport PDF
+                📄 Ekspor PDF
             </a>
         </div>
     </div>

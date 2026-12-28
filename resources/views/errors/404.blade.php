@@ -8,8 +8,8 @@
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     <style>
         :root {
-            --blue: #155DFC;
-            --blue-hover: #134bd1;
+            --blue: #1E5EFF;
+            --blue-hover: #1d4ed8;
             font: 16px/1.5 Poppins, system-ui, sans-serif;
             color: #0F172A;
         }

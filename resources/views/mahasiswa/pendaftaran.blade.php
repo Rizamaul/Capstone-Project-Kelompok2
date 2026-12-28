@@ -5,7 +5,7 @@
 
 {{-- Tombol kembali --}}
 <a href="{{ route('mahasiswa.lowongan.show', $lowongan['id']) }}"
-   class="text-sm font-bold text-[#2058B2]">
+   class="text-sm font-bold text-[#1E5EFF]">
     ← Kembali ke detail lowongan
 </a>
 
@@ -13,7 +13,7 @@
 
     {{-- ===== Header Form ===== --}}
     <div class="mb-6">
-        <p class="text-xs font-bold tracking-[.18em] text-[#2058B2]">FORMULIR PENDAFTARAN</p>
+        <p class="text-xs font-bold tracking-[.18em] text-[#1E5EFF]">FORMULIR PENDAFTARAN</p>
         <h1 class="mt-2 text-2xl font-extrabold">Daftar Asisten {{ $lowongan['nama'] }}</h1>
         <p class="mt-2 text-sm text-slate-500">
             Lengkapi data berikut dengan benar. Kolom bertanda * wajib diisi.
@@ -154,7 +154,7 @@
                            class="block w-full text-xs text-slate-500
                                   file:mr-3 file:rounded-lg file:border-0
                                   file:bg-blue-50 file:px-3 file:py-2
-                                  file:text-xs file:font-bold file:text-[#2058B2]">
+                                  file:text-xs file:font-bold file:text-[#1E5EFF]">
                     <span class="mt-2 block text-xs text-slate-400">PDF · Maks. 10 MB</span>
                     @error('cv') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
@@ -171,7 +171,7 @@
                            class="block w-full text-xs text-slate-500
                                   file:mr-3 file:rounded-lg file:border-0
                                   file:bg-blue-50 file:px-3 file:py-2
-                                  file:text-xs file:font-bold file:text-[#2058B2]">
+                                  file:text-xs file:font-bold file:text-[#1E5EFF]">
                     <span class="mt-2 block text-xs text-slate-400">PDF · Maks. 10 MB</span>
                     @error('transkrip') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
@@ -186,7 +186,7 @@
                    name="persetujuan"
                    value="1"
                    required
-                   class="mt-1 rounded border-slate-300 text-[#2058B2] focus:ring-blue-500">
+                   class="mt-1 rounded border-slate-300 text-[#1E5EFF] focus:ring-blue-500">
             <span>
                 Saya menyatakan data dan dokumen yang diberikan benar, serta bersedia mengikuti
                 proses seleksi asisten praktikum.
@@ -200,7 +200,7 @@
                 Batal
             </a>
             <button type="submit"
-                    class="rounded-xl bg-[#2058B2] px-6 py-3 text-sm font-bold text-white hover:bg-blue-800">
+                    class="rounded-xl bg-[#1E5EFF] px-6 py-3 text-sm font-bold text-white hover:bg-blue-700">
                 Kirim Pendaftaran →
             </button>
         </div>

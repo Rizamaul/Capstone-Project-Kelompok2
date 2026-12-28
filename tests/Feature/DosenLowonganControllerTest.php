@@ -31,6 +31,20 @@ class DosenLowonganControllerTest extends TestCase
             ]);
     }
 
+    public function test_dosen_can_view_owned_lowongan_detail(): void
+    {
+        $lowongan = $this->createLowongan();
+
+        $this->get('/dosen/lowongan/'.$lowongan->id)
+            ->assertOk()
+            ->assertSee($lowongan->mata_kuliah);
+
+        $this->getJson('/dosen/lowongan/'.$lowongan->id)
+            ->assertOk()
+            ->assertJsonPath('id', $lowongan->id)
+            ->assertJsonPath('nama', $lowongan->mata_kuliah);
+    }
+
     public function test_dosen_lowongan_can_toggle_status(): void
     {
         $lowongan = $this->createLowongan();

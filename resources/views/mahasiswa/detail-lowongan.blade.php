@@ -6,7 +6,7 @@
 
 {{-- Tombol kembali --}}
 <a href="{{ route('mahasiswa.lowongan.index') }}"
-   class="text-sm font-bold text-[#2058B2]">
+   class="text-sm font-bold text-[#1E5EFF]">
     ← Kembali ke pengumuman
 </a>
 
@@ -17,7 +17,7 @@
     <section class="min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
 
         {{-- Badge & Judul --}}
-        <span class="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#2058B2]">
+        <span class="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1E5EFF]">
             {{ $lowongan['kode'] }} · {{ $lowongan['sks'] }} SKS
         </span>
 
@@ -134,14 +134,14 @@
             </button>
 
             <a href="{{ route('mahasiswa.status.show', $pendaftaranSaya->id) }}"
-               class="mt-3 block rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-center text-xs font-bold text-[#2058B2] hover:bg-blue-100">
+               class="mt-3 block rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-center text-xs font-bold text-[#1E5EFF] hover:bg-blue-100">
                 Lihat Status Pendaftaran →
             </a>
 
         @elseif($lowongan['status'] === 'Dibuka')
 
             <a href="{{ route('mahasiswa.pendaftaran.create', $lowongan['id']) }}"
-               class="mt-6 block rounded-xl bg-[#2058B2] px-4 py-3 text-center text-sm font-bold text-white hover:bg-blue-800">
+               class="mt-6 block rounded-xl bg-[#1E5EFF] px-4 py-3 text-center text-sm font-bold text-white hover:bg-blue-700">
                 Daftar Sekarang →
             </a>
 

@@ -115,14 +115,21 @@
                 </div>
 
                 {{-- NIM / NIP --}}
+                @php
+                    $isNimLocked = ! $isDosen && filled($user->nim_nip);
+                @endphp
                 <div>
                     <label for="nim_nip" class="block text-xs font-bold text-gray-700">{{ $isDosen ? 'NIP / NIDN' : 'NIM' }}</label>
                     <input id="nim_nip"
                            name="nim_nip"
                            type="text"
-                           value="{{ old('nim_nip', $user->nim_nip) }}"
+                           value="{{ $isNimLocked ? $user->nim_nip : old('nim_nip', $user->nim_nip) }}"
                            placeholder="{{ $isDosen ? 'Masukkan NIP / NIDN' : 'Masukkan NIM' }}"
-                           class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-[#1E5EFF] focus:ring-blue-500/20">
+                           @readonly($isNimLocked)
+                           class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-[#1E5EFF] focus:ring-blue-500/20 {{ $isNimLocked ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : '' }}">
+                    @if ($isNimLocked)
+                        <p class="mt-1 text-[11px] text-gray-400">NIM dikunci sesuai data registrasi dan tidak dapat diubah sendiri.</p>
+                    @endif
                     @error('nim_nip')
                         <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @enderror
@@ -206,11 +213,11 @@
         </form>
     </div>
 
-    {{-- 2. Form Ubah Password --}}
+    {{-- 2. Form Ubah Kata Sandi --}}
     <div class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-xs">
         <div class="border-b border-gray-100 pb-4">
-            <h2 class="text-lg font-bold text-gray-900">Ubah Password</h2>
-            <p class="text-xs text-gray-500 mt-1">Pastikan akun Anda menggunakan password yang kuat dan aman.</p>
+            <h2 class="text-lg font-bold text-gray-900">Ubah Kata Sandi</h2>
+            <p class="text-xs text-gray-500 mt-1">Pastikan akun Anda menggunakan kata sandi yang kuat dan aman.</p>
         </div>
 
         <form method="POST" action="{{ route('password.update') }}" class="mt-6 space-y-4">
@@ -218,7 +225,7 @@
             @method('PUT')
 
             <div>
-                <label for="update_password_current_password" class="block text-xs font-bold text-gray-700">Password Saat Ini</label>
+                <label for="update_password_current_password" class="block text-xs font-bold text-gray-700">Kata Sandi Saat Ini</label>
                 <input id="update_password_current_password"
                        name="current_password"
                        type="password"
@@ -231,7 +238,7 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label for="update_password_password" class="block text-xs font-bold text-gray-700">Password Baru</label>
+                    <label for="update_password_password" class="block text-xs font-bold text-gray-700">Kata Sandi Baru</label>
                     <input id="update_password_password"
                            name="password"
                            type="password"
@@ -243,7 +250,7 @@
                 </div>
 
                 <div>
-                    <label for="update_password_password_confirmation" class="block text-xs font-bold text-gray-700">Konfirmasi Password Baru</label>
+                    <label for="update_password_password_confirmation" class="block text-xs font-bold text-gray-700">Konfirmasi Kata Sandi Baru</label>
                     <input id="update_password_password_confirmation"
                            name="password_confirmation"
                            type="password"
@@ -258,7 +265,7 @@
             <div class="flex justify-end pt-4 border-t border-gray-100">
                 <button type="submit"
                         class="px-5 py-2.5 rounded-xl bg-gray-900 text-sm font-semibold text-white shadow-sm hover:bg-gray-800 transition-colors cursor-pointer">
-                    Simpan Password
+                    Simpan Kata Sandi
                 </button>
             </div>
         </form>
@@ -287,7 +294,7 @@
         <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-gray-100">
             <h3 class="text-lg font-bold text-gray-900">Konfirmasi Hapus Akun</h3>
             <p class="mt-2 text-xs leading-relaxed text-gray-600">
-                Apakah Anda yakin ingin menghapus akun ini secara permanen? Masukkan password Anda untuk mengonfirmasi penghapusan akun.
+                Apakah Anda yakin ingin menghapus akun ini secara permanen? Masukkan kata sandi Anda untuk mengonfirmasi penghapusan akun.
             </p>
 
             <form method="POST" action="{{ route('profile.destroy') }}" class="mt-4 space-y-4">
@@ -295,11 +302,11 @@
                 @method('DELETE')
 
                 <div>
-                    <label for="delete_account_password" class="block text-xs font-bold text-gray-700">Password</label>
+                    <label for="delete_account_password" class="block text-xs font-bold text-gray-700">Kata Sandi</label>
                     <input id="delete_account_password"
                            name="password"
                            type="password"
-                           placeholder="Masukkan password Anda"
+                           placeholder="Masukkan kata sandi Anda"
                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-red-500 focus:ring-red-500/20">
                     @if ($errors->userDeletion->has('password'))
                         <p class="mt-1 text-xs text-red-600">{{ $errors->userDeletion->first('password') }}</p>

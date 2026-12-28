@@ -3,7 +3,7 @@
 @section('content')
 <div class="mx-auto max-w-4xl pb-16">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-[#2058B2]">Buat Lowongan Asisten Praktikum</h1>
+        <h1 class="text-2xl font-bold text-[#1E5EFF]">Buat Lowongan Asisten Praktikum</h1>
         <p class="mt-1 text-sm text-gray-500">Isi informasi mata kuliah dan persyaratan rekrutmen.</p>
     </div>
 
@@ -24,7 +24,7 @@
 
         <div class="flex justify-end gap-3">
             <a href="{{ route('dosen.lowongan.index') }}" class="rounded-lg border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700">Batal</a>
-            <button type="submit" class="rounded-lg bg-[#2058B2] px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">Publikasikan</button>
+            <button type="submit" class="rounded-lg bg-[#1E5EFF] px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">Publikasikan</button>
         </div>
     </form>
 </div>

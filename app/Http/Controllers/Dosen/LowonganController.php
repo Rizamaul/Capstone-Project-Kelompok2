@@ -54,8 +54,8 @@ class LowonganController extends Controller
     public function show(Request $request, int $id): JsonResponse|View
     {
         $lowongan = $this->ownedLowongan($id)
-            ->with('dosen')
-            ->withCount([
+            ->load('dosen')
+            ->loadCount([
                 'pendaftarans',
                 'pendaftarans as accepted_count' => fn ($query) => $query
                     ->where('status_seleksi', 'disetujui')

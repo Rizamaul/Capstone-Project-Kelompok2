@@ -67,12 +67,15 @@ class ProfileController extends Controller
 
         $nomorRekening = $user->isDosen() ? null : ($validated['nomor_rekening'] ?? null);
         $namaBank = $user->isDosen() ? null : ($validated['nama_bank'] ?? ($nomorRekening ? 'BNI' : null));
+        $nimNip = (! $user->isDosen() && filled($user->nim_nip))
+            ? $user->nim_nip
+            : ($validated['nim_nip'] ?? null);
 
         $user->fill([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'nim_nip' => $validated['nim_nip'] ?? null,
-            'identity_number' => $validated['nim_nip'] ?? null,
+            'nim_nip' => $nimNip,
+            'identity_number' => $nimNip,
             'program_studi' => $validated['program_studi'] ?? $user->program_studi,
             'no_hp' => $validated['no_hp'] ?? null,
             'phone' => $validated['no_hp'] ?? null,
@@ -110,8 +113,8 @@ class ProfileController extends Controller
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ], [
-            'password.required' => 'Password wajib diisi untuk konfirmasi penghapusan akun.',
-            'password.current_password' => 'Password yang Anda masukkan tidak sesuai.',
+            'password.required' => 'Kata sandi wajib diisi untuk konfirmasi penghapusan akun.',
+            'password.current_password' => 'Kata sandi yang Anda masukkan tidak sesuai.',
         ]);
 
         $user = $this->resolveUser($request);

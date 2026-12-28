@@ -127,7 +127,7 @@
             @endif
             <a href="{{ route('dosen.timesheet.export-pdf', array_filter(['matakuliah' => $lowongan->mata_kuliah, 'bulan' => $bulanFilter ?: null])) }}"
                class="px-4 py-2.5 bg-[#EFF5FF] border border-blue-200/70 rounded-xl text-xs font-semibold text-[#1E5EFF] hover:bg-blue-100 transition-colors">
-                📄 Eksport PDF
+                📄 Ekspor PDF
             </a>
         </div>
     </div>

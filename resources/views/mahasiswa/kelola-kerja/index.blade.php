@@ -47,7 +47,7 @@
         <div class="bg-white rounded-2xl border border-emerald-200/90 p-5 shadow-xs space-y-2">
             <p class="text-xs font-bold text-emerald-700">Honor Sudah Dibayar</p>
             <p class="text-2xl font-extrabold text-emerald-700">Rp {{ number_format($totalPaidHonor, 0, ',', '.') }}</p>
-            <p class="text-[11px] text-gray-400">Bukti pembayaran tersedia</p>
+            <p class="text-[11px] text-gray-400">{{ $totalPaidHonor > 0 ? 'Bukti pembayaran tersedia' : 'Belum ada pembayaran' }}</p>
         </div>
     </div>
 

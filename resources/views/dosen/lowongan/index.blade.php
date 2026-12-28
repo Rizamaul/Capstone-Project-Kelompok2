@@ -4,7 +4,7 @@
 <div x-data="{ createModalOpen: {{ ($errors->any() || request()->boolean('buat')) ? 'true' : 'false' }} }">
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-2xl font-bold text-[#2058B2]">Daftar Lowongan Asisten</h1>
+            <h1 class="text-2xl font-bold text-[#1E5EFF]">Daftar Lowongan Asisten</h1>
             <p class="text-sm text-gray-500 mt-1">Kelola pengumuman dan status rekrutmen asisten praktikum.</p>
             @if(request('q'))
                 <a href="{{ route('dosen.lowongan.index') }}" class="mt-2 inline-block text-xs font-semibold text-[#1E5EFF] hover:underline">
@@ -14,7 +14,7 @@
         </div>
         <button type="button"
                 @click="createModalOpen = true"
-                class="bg-[#2058B2] text-white px-4 py-3 rounded-lg text-sm font-semibold hover:bg-blue-700 cursor-pointer">
+                class="bg-[#1E5EFF] text-white px-4 py-3 rounded-lg text-sm font-semibold hover:bg-blue-700 cursor-pointer">
             + Buat Pengumuman
         </button>
     </div>
@@ -59,7 +59,7 @@
              class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-gray-100 max-h-[90vh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 shrink-0">
                 <div>
-                    <h2 class="text-xl font-bold text-[#2058B2]">Buat Lowongan Asisten Praktikum</h2>
+                    <h2 class="text-xl font-bold text-[#1E5EFF]">Buat Lowongan Asisten Praktikum</h2>
                     <p class="mt-0.5 text-xs text-gray-500">Isi informasi mata kuliah dan persyaratan rekrutmen.</p>
                 </div>
                 <button type="button"
@@ -93,7 +93,7 @@
                         Batal
                     </button>
                     <button type="submit"
-                            class="rounded-lg bg-[#2058B2] px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer">
+                            class="rounded-lg bg-[#1E5EFF] px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer">
                         Publikasikan
                     </button>
                 </div>

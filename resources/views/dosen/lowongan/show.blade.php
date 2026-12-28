@@ -7,7 +7,7 @@
 
     {{-- Tombol kembali --}}
     <a href="{{ route('dosen.lowongan.index') }}"
-       class="text-sm font-bold text-[#2058B2] hover:underline">
+       class="text-sm font-bold text-[#1E5EFF] hover:underline">
         ← Kembali ke kelola lowongan
     </a>
 
@@ -24,7 +24,7 @@
         <section class="min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
 
             {{-- Badge & Judul --}}
-            <span class="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#2058B2]">
+            <span class="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1E5EFF]">
                 {{ $lowongan['kode'] ?? 'MK' }} · {{ $lowongan['sks'] ?? 3 }} SKS
             </span>
 
@@ -150,7 +150,7 @@
             <div class="mt-6 space-y-2.5">
 
                 <a href="{{ route('dosen.lowongan.edit', $lowongan['id']) }}"
-                   class="block rounded-xl bg-[#2058B2] px-4 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-blue-800">
+                   class="block rounded-xl bg-[#1E5EFF] px-4 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-blue-700">
                     Edit Lowongan
                 </a>
 
