@@ -16,8 +16,9 @@
                    name="email"
                    value="{{ old('email', $request->email) }}"
                    autocomplete="username"
+                   @readonly(filled(old('email', $request->email)))
                    required
-                   autofocus>
+                   @if(! filled(old('email', $request->email))) autofocus @endif>
             <p class="error-text" @if(! $errors->has('email')) hidden @endif>{{ $errors->first('email') }}</p>
         </div>
 
@@ -29,7 +30,8 @@
                    minlength="8"
                    placeholder="Minimal 8 karakter"
                    autocomplete="new-password"
-                   required>
+                   required
+                   @if(filled(old('email', $request->email))) autofocus @endif>
             <p class="error-text" @if(! $errors->has('password')) hidden @endif>{{ $errors->first('password') }}</p>
         </div>
 

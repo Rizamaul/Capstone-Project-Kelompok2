@@ -101,6 +101,13 @@
             color: var(--ink);
         }
 
+        .field input[readonly] {
+            background: #eef2f7;
+            border-color: #d1d5db;
+            color: #4b5563;
+            cursor: not-allowed;
+        }
+
         .error-text {
             margin-top: 4px;
             font-size: .8rem;
